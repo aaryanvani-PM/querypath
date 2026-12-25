@@ -37,19 +37,33 @@ Highlights:
   stays on the left while the right side runs real SQL. Reading and lesson-check steps get
   an ungraded practice editor seeded with the step's example (or a sample of the lesson
   table), so you can explore the dataset while you read.
-- **Interactive SQL workbench** — run and check queries with hints, a reference solution,
-  and explanations. A live **Clause flow** strip highlights FROM, JOIN, WHERE, GROUP BY,
-  HAVING, SELECT, ORDER BY, and LIMIT in logical evaluation order and explains what each
-  one does.
-- **See and visualize data** — every result has a Table/Chart toggle that turns grouped
-  numeric results into horizontal bar charts, and the Schema/Data browser previews real
-  sample rows for each table with a one-click **Query this table** shortcut.
+- **Interactive SQL cockpit** — the workbench, practice playground, guided projects, and
+  SQL Playground share a live **Query Lens**: a plain-English summary, a pipeline of the
+  query's clauses with row counts computed by the browser SQL worker
+  (FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT), click-to-highlight
+  clauses in the editor, and one-click **What if?** experiments (run without WHERE/LIMIT/
+  DISTINCT, or add a LIMIT) that preview alternatives without changing your SQL.
+- **Learning aids while you type** — schema-aware autocomplete, selection-aware **Run**
+  (executes just the highlighted SQL; Check still grades the whole editor), an opt-in
+  **Live** preview with debounced read-only runs that keep the last good result on invalid
+  drafts, and an **error coach** that translates common SQLite errors and offers one-click
+  fixes while keeping the raw SQLite message visible.
+- **Drafts & Undo** — SQL drafts are saved per lesson step, project task, practice step,
+  and playground dataset in `localStorage` (also in static mode, with no API calls), and
+  explorer/experiment/fix actions that replace the editor can be undone.
+- **Data explorer** — each table expands to column stats (distinct values, nulls,
+  averages), a real-SQL preview grid with sorting and paging, column checkboxes and
+  **Query selected columns**, plus per-cell actions to **Filter by this value** or
+  **Chart distribution of this column**.
+- **Custom SVG charts** — every result has a Table/Chart toggle with bar, line, scatter,
+  and KPI views built from hand-authored SVG (no chart library): responsive sizing,
+  column-picking axis controls, and hover, tap, and keyboard-focus tooltips.
 - **Guided projects & capstone** — multi-task projects on realistic e-commerce, café, and
   library datasets; tasks unlock as you verify each query.
 - **Unit quizzes** — review a failed attempt question by question, then retake; best score
   is kept (70% needed to pass).
-- **SQL Playground** — free-form queries against six bundled datasets with a schema
-  browser showing sample rows and a dataset switcher.
+- **SQL Playground** — free-form queries against six bundled datasets with the same Query
+  Lens, chart builder, error coach, drafts, explorer actions, and dataset switcher.
 - **Local progress** — resume where you left off, per-lesson notes, JSON progress export,
   and a reset that only clears QueryPath state.
 - **Printable certificate** — unlocks at 42/42 milestones; type your name and print or
@@ -130,10 +144,14 @@ anyone who can reach the URL can see and edit the same progress record.
 - **Static/GitHub Pages mode:** the same records are stored in `localStorage` in your
   browser on that device. Nothing is sent anywhere; clearing site data clears it.
 - **What's stored:** completed lesson steps, completed project tasks, quiz attempts and
-  best scores, and lesson notes. Everything else is static content.
+  best scores, and lesson notes. SQL drafts are saved only in this browser under
+  `querypath:draft:v1:*` (in both server and static modes), so each lesson step, project
+  task, practice playground, and dataset keeps its query after a reload. Everything else
+  is static content.
 - **Reset:** at the bottom of the home page, choose **Reset progress** and confirm. It
-  clears completed steps, quiz attempts, and notes (in server mode also available as
-  `POST /api/progress/reset`).
+  clears completed steps, quiz attempts, notes, and SQL drafts (in server mode also
+  available as `POST /api/progress/reset`). The **Reset** button in an editor restores
+  just that step's starter query and clears its draft.
 - **Export:** download a JSON snapshot from the home page (**Export JSON**), the
   certificate page (**Export progress**), or in server mode from
   `GET /api/progress/export?download=1`. In static mode the file is generated in the
@@ -170,17 +188,23 @@ npm run test:e2e:static           # static mode (out/ under /querypath, localSto
 2. Guided project: starter rejected, solution verified, task unlock persists on reload.
 3. Quiz: failed attempt reviewed, retake passes, unit page updates.
 4. Playground: run queries, inspect schema, switch datasets, handle SQL errors.
-5. Certificate: locked state, completion of all 42 milestones via the public API, name
+5. Learning cockpit: Query Lens counts and clause highlighting, experiments, error coach
+   fix, live preview keeping the last good result, selection-aware Run, drafts across
+   reload, Reset.
+6. Cockpit data explorer and charts: stats/paging/sorting, cell filter and distribution
+   actions, selected columns, Undo, bar/scatter SVG charts with tooltips and focus.
+7. Certificate: locked state, completion of all 42 milestones via the public API, name
    capture, print layout, progress export, and the 404 page.
-6. Home data controls: confirm and run **Reset progress**, then verify progress is back
+8. Home data controls: confirm and run **Reset progress**, then verify progress is back
    to 0/42 and the certificate locks again.
 
 `npm run test:e2e:static` builds the static export, serves `out/` at
 `http://127.0.0.1:3220/querypath/` like GitHub Pages, and runs `e2e/static.spec.ts`:
 first lesson in the browser worker with zero `/api/*` requests, quiz grading/review,
-playground under the base path, notes, certificate unlock/print, JSON download + reset,
-and the exported 404 page. Override ports/db with `E2E_PORT`, `E2E_DB_PATH`, or
-`E2E_STATIC_PORT`.
+playground under the base path, the learning cockpit (Query Lens, charts, explorer
+actions, drafts, live preview) with zero `/api/*` requests, notes, certificate
+unlock/print, JSON download + reset, and the exported 404 page. Override ports/db with
+`E2E_PORT`, `E2E_DB_PATH`, or `E2E_STATIC_PORT`.
 
 ## Project map
 
@@ -190,10 +214,15 @@ app/                   Next.js App Router pages and API routes
   api/notes/           per-lesson notes (server mode)
   api/quizzes/         quiz attempts (server mode)
   units, lessons, projects, quizzes, playground, certificate
-components/            UI: lesson workspace, practice playground, SQL workbench, charts,
-                       clause flow, data browser, editor, quiz, playground, certificate
+components/            UI: SQL workbench, practice playground, Query Lens, custom SVG
+                       charts (charts/), data explorer, editor, error coach, quiz, playground
+components/charts/     Hand-built bar, line, scatter, and KPI SVG chart components
 content/               Original curriculum: units 1–9, datasets, public content API
-lib/sql/               Grading engine, schema helpers, browser worker client, Node runner
+lib/sql/               Grading, clauses/query-plan parser, stage inspection, experiments,
+                       error coach, schema helpers, browser worker client, Node runner
+lib/data-explorer.ts   SQL builders for stats, sorting, paging, filters, distributions
+lib/result-chart.ts    Column profiling, chart capabilities, scales, formatting
+lib/draft-store.ts     localStorage SQL drafts shared by every surface
 lib/client-data.ts     Persistence facade: /api/* in server mode, storage in static mode
 lib/browser-store.ts   localStorage store + quiz grading for the static GitHub Pages build
 lib/progress*.ts       Snapshot logic shared by SQLite and browser storage

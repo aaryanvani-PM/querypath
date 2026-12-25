@@ -23,6 +23,7 @@ import {
   CHIP_DONE,
   EYEBROW,
 } from "@/lib/theme";
+import { projectDraftKey } from "@/lib/draft-store";
 import { Markdown } from "./markdown";
 import { ProgressBar } from "./progress-bar";
 import { useProgress } from "./progress-provider";
@@ -323,6 +324,7 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
                 itemType="project"
                 itemId={project.id}
                 completed={completedIds.has(activeTask.id)}
+                draftKey={projectDraftKey(project.id, activeTask.id)}
                 onNext={() => selectTask(nextTask ? nextTask.id : null)}
                 nextLabel={nextTask ? "Next task" : "Back to overview"}
               />

@@ -355,6 +355,13 @@
   outline: 1px solid rgba(194, 236, 95, 0.5);
 }
 
+.editor-shell .cm-clause-highlight {
+  background-color: rgba(233, 189, 94, 0.22);
+  border-bottom: 1.5px solid rgba(244, 220, 156, 0.85);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(233, 189, 94, 0.16);
+}
+
 /* ---------- Utilities ---------- */
 
 .paper-grid {

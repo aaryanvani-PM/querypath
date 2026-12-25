@@ -348,6 +348,157 @@ test.describe.serial("QueryPath platform", () => {
     await expect(page.locator(".cm-content").first()).toContainText("sqlite_master");
   });
 
+  test("learning cockpit: query lens, experiments, error coach, live preview, selection runs, and drafts", async ({
+    page,
+  }) => {
+    const lesson = getLessonBySlug("filtering-with-where-and-null");
+    if (!lesson) throw new Error("Missing filtering lesson");
+    const sqlIndex = lesson.steps.findIndex((item) => item.kind === "sql");
+    const step = lesson.steps[sqlIndex];
+    if (!step || step.kind !== "sql") throw new Error("Missing SQL step");
+
+    await page.goto(`/lessons/${lesson.slug}`);
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(sqlIndex).click();
+    await expectStepHeading(page, step);
+
+    const lens = page.getByRole("region", { name: "Query Lens" });
+    await expect(lens).toBeVisible();
+    await expect(lens.getByTestId("stage-count-from")).toHaveText("14 rows");
+
+    // Query Lens reads the written query, counts each stage, and highlights clauses.
+    await setEditorSql(page, step.solutionSql);
+    await expect(page.getByTestId("query-summary")).toContainText("keeps rows where");
+    await expect(lens.getByTestId("stage-count-from")).toHaveText("14 rows");
+    await expect(lens.getByTestId("stage-count-where")).toHaveText("5 rows");
+    await expect(lens.getByTestId("stage-count-select")).toHaveText("5 rows");
+    await lens.locator('[data-stage="where"]').click();
+    await expect(page.locator(".cm-clause-highlight").first()).toBeVisible();
+    await expect(lens).toContainText("filters individual rows before grouping");
+
+    // Experiments preview an alternative without touching the editor, and Undo restores it.
+    await lens.getByRole("button", { name: "Run without WHERE" }).click();
+    await expect(page.getByText(/Experiment preview · Run without WHERE · 14 rows/)).toBeVisible();
+    await lens.getByRole("button", { name: "Use this query" }).click();
+    await expect(page.locator(".cm-content").first()).not.toContainText("WHERE");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page.locator(".cm-content").first()).toContainText("WHERE");
+
+    // The error coach explains common SQLite errors and offers a one-click fix.
+    await setEditorSql(page, "SELECT nam FROM cafes;");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByTestId("sql-error")).toBeVisible();
+    await expect(page.getByTestId("error-coach-title")).toHaveText("No column named nam");
+    await page.getByTestId("sql-error").getByRole("button", { name: "Use name" }).click();
+    await expect(page.locator(".cm-content").first()).toContainText("SELECT name FROM cafes;");
+    await expect(page.getByText(/Ran in \d+ ms/).first()).toBeVisible();
+
+    // Live preview runs SELECTs as you type and keeps the last good result on errors.
+    await page.getByRole("button", { name: "Live preview" }).click();
+    await setEditorSql(page, "SELECT COUNT(*) AS total FROM cafes;");
+    await expect(page.getByRole("cell", { name: "14", exact: true })).toBeVisible();
+    await setEditorSql(page, "SELECT nope FROM cafes;");
+    await expect(page.getByText(/Live preview paused/)).toBeVisible();
+    await expect(page.getByRole("cell", { name: "14", exact: true })).toBeVisible();
+    await setEditorSql(page, "SELECT COUNT(*) AS total FROM cafes WHERE rating >= 4.5;");
+    await expect(page.getByText(/Live preview paused/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Live preview" }).click();
+
+    // Highlighting part of the editor makes Run execute only that selection.
+    await setEditorSql(page, "SELECT name\nFROM cafes;\nSELECT 1 AS answer;");
+    const editor = page.locator(".cm-content").first();
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Shift+Home");
+    await expect(page.getByTestId("selection-pill")).toBeVisible();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByRole("columnheader", { name: "answer", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "1", exact: true })).toBeVisible();
+
+    // Drafts survive a reload, and Reset clears both the query and the draft.
+    await setEditorSql(page, "SELECT 42 AS draft_answer;");
+    await page.reload();
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(sqlIndex).click();
+    await expect(page.locator(".cm-content").first()).toContainText("draft_answer");
+    await expect(page.getByTestId("draft-indicator")).toBeVisible();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(page.getByTestId("draft-indicator")).toHaveCount(0);
+    await expect(page.locator(".cm-content").first()).not.toContainText("draft_answer");
+  });
+
+  test("learning cockpit: data explorer actions and custom SVG charts", async ({ page }) => {
+    const lesson = getLessonBySlug("group-by");
+    if (!lesson) throw new Error("Missing grouping lesson");
+    const sqlIndex = lesson.steps.findIndex((item) => item.kind === "sql");
+    const step = lesson.steps[sqlIndex];
+    if (!step || step.kind !== "sql") throw new Error("Missing SQL step");
+
+    await page.goto(`/lessons/${lesson.slug}`);
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(sqlIndex).click();
+    await expectStepHeading(page, step);
+    await setEditorSql(page, step.solutionSql);
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByText(/Ran in \d+ ms/).first()).toBeVisible();
+
+    // Chart builder: bar chart by default, hover/focus tooltips, then scatter.
+    await page.getByRole("button", { name: "Chart", exact: true }).click();
+    const chart = page.getByRole("figure", { name: "Result chart" });
+    await expect(chart).toBeVisible();
+    await expect(chart.locator("svg")).toHaveAttribute("aria-label", /Bar chart of product_count by category/);
+    const bars = chart.locator('rect[role="img"]');
+    await expect(bars).toHaveCount(4);
+    await bars.first().hover();
+    await expect(page.getByTestId("chart-readout")).toContainText("product_count");
+    await bars.first().focus();
+    await expect(page.getByTestId("chart-readout")).toContainText("Accessories");
+    await page
+      .getByRole("group", { name: "Chart type" })
+      .getByRole("button", { name: "Scatter", exact: true })
+      .click();
+    await expect(chart.locator("svg")).toHaveAttribute("aria-label", /Scatter plot/);
+    await expect(chart.locator('circle[role="img"]')).toHaveCount(4);
+    await page.getByRole("button", { name: "Table", exact: true }).click();
+
+    // Data explorer: stats, paging, sorting, cell actions, column selection, distribution.
+    await page.getByRole("tab", { name: "Data" }).click();
+    await expect(page.getByRole("region", { name: "Data explorer" })).toContainText(
+      "Showing 1–5 of 11 rows",
+    );
+    await page.getByRole("button", { name: "Next page" }).click();
+    await expect(page.getByRole("region", { name: "Data explorer" })).toContainText(
+      "Showing 6–10 of 11 rows",
+    );
+    await page.getByRole("button", { name: /Sort by customer_id/ }).click();
+    await expect(page.getByRole("region", { name: "Data explorer" })).toContainText(
+      "sorted by customer_id ↑",
+    );
+
+    const explorer = page.getByRole("region", { name: "Data explorer" });
+    await explorer.locator("table tbody td").first().click();
+    await explorer.getByRole("button", { name: "Filter by this value" }).click();
+    await expect(page.locator(".cm-content").first()).toContainText('WHERE "customer_id" = 1');
+    await expect(page.getByRole("tab", { name: "Output" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("cell", { name: "1", exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page.locator(".cm-content").first()).toContainText("SELECT category,");
+
+    await page.getByRole("tab", { name: "Data" }).click();
+    await page.getByRole("button", { name: "Chart distribution of city" }).click();
+    const distribution = page.getByRole("figure", { name: "Result chart" });
+    await expect(distribution).toBeVisible();
+    await expect(distribution.locator("svg")).toHaveAttribute("aria-label", /Bar chart of count by value/);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+
+    await page.getByRole("tab", { name: "Data" }).click();
+    await page.getByRole("checkbox", { name: "Select first_name column" }).check();
+    await page.getByRole("checkbox", { name: "Select city column" }).check();
+    await page.getByRole("button", { name: /Query selected columns/ }).click();
+    await expect(page.locator(".cm-content").first()).toContainText(
+      'SELECT "first_name", "city"',
+    );
+    await expect(page.getByRole("columnheader", { name: "first_name", exact: true })).toBeVisible();
+  });
+
   test("certificate: locked view, completion requirements, print layout, and progress export", async ({
     page,
     request,

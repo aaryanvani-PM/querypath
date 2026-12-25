@@ -6,6 +6,7 @@ import {
   resetProgressData,
   saveProgressStep,
 } from "@/lib/client-data";
+import { clearAllDrafts } from "@/lib/draft-store";
 import type { ProgressSnapshot } from "@/lib/progress";
 
 type CompleteStepResult = {
@@ -74,6 +75,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const resetProgress = useCallback(async (): Promise<{ snapshot: ProgressSnapshot | null; error?: string }> => {
     try {
       const data = await resetProgressData();
+      clearAllDrafts();
       applySnapshot(data);
       return { snapshot: data };
     } catch (cause) {

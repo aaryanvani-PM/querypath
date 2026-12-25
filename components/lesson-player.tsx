@@ -25,6 +25,7 @@ import type {
   UnitAccent,
 } from "@/lib/content/types";
 import { cn } from "@/lib/cn";
+import { lessonDraftKey, practiceDraftKey } from "@/lib/draft-store";
 import { getPracticeExample, getPracticeSetups } from "@/lib/practice";
 import { accentFor, BTN_GHOST, BTN_PRIMARY, CARD, CHIP, EYEBROW } from "@/lib/theme";
 import { Markdown } from "./markdown";
@@ -272,6 +273,7 @@ export function LessonPlayer({ lesson, unit, nextHref, nextCtaLabel }: LessonPla
               key={`practice-${step.id}`}
               setups={practiceSetups}
               starterSql={practiceExample}
+              draftKey={practiceDraftKey(lesson.id, step.id)}
             />
           </div>
         ) : null}
@@ -301,6 +303,7 @@ export function LessonPlayer({ lesson, unit, nextHref, nextCtaLabel }: LessonPla
               itemType="lesson"
               itemId={lesson.id}
               completed={completedSet.has(step.id)}
+              draftKey={lessonDraftKey(lesson.id, step.id)}
               onNext={goNext}
               nextLabel={nextLabelForStep}
             />
@@ -326,6 +329,7 @@ export function LessonPlayer({ lesson, unit, nextHref, nextCtaLabel }: LessonPla
               key={`practice-${step.id}`}
               setups={practiceSetups}
               starterSql={practiceExample}
+              draftKey={practiceDraftKey(lesson.id, step.id)}
             />
           </div>
         ) : null}

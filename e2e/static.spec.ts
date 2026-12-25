@@ -241,6 +241,70 @@ test.describe.serial("QueryPath static export (GitHub Pages mode)", () => {
     expect(failed).toEqual([]);
   });
 
+  test("learning cockpit runs entirely in the browser with no API requests", async ({ page }) => {
+    const apiRequests: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.includes("/api/")) apiRequests.push(request.url());
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
+
+    const lesson = getLessonBySlug("filtering-with-where-and-null");
+    if (!lesson) throw new Error("Missing filtering lesson");
+    const sqlIndex = lesson.steps.findIndex((item) => item.kind === "sql");
+    const step = lesson.steps[sqlIndex];
+    if (!step || step.kind !== "sql") throw new Error("Missing SQL step");
+
+    await page.goto(`${BASE}/lessons/${lesson.slug}`);
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(sqlIndex).click();
+    await expectStepHeading(page, step);
+
+    const lens = page.getByRole("region", { name: "Query Lens" });
+    await expect(lens.getByTestId("stage-count-from")).toHaveText("14 rows");
+    await setEditorSql(page, step.solutionSql);
+    await expect(lens.getByTestId("stage-count-where")).toHaveText("5 rows");
+    await lens.locator('[data-stage="where"]').click();
+    await expect(page.locator(".cm-clause-highlight").first()).toBeVisible();
+
+    await lens.getByRole("button", { name: "Run without WHERE" }).click();
+    await expect(page.getByText(/Experiment preview · Run without WHERE · 14 rows/)).toBeVisible();
+    await lens.getByRole("button", { name: "Use this query" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page.locator(".cm-content").first()).toContainText("WHERE");
+
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByText(/Ran in \d+ ms/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Chart", exact: true }).click();
+    const bars = page.getByRole("figure", { name: "Result chart" }).locator('rect[role="img"]');
+    await expect(bars.first()).toBeVisible();
+    await bars.first().hover();
+    await expect(page.getByTestId("chart-readout")).toContainText("rating");
+
+    await page.getByRole("tab", { name: "Data" }).click();
+    const explorer = page.getByRole("region", { name: "Data explorer" });
+    await expect(explorer).toContainText("Showing 1–5 of 14 rows");
+    await explorer.locator("table tbody td").first().click();
+    await explorer.getByRole("button", { name: "Filter by this value" }).click();
+    await expect(page.locator(".cm-content").first()).toContainText("WHERE");
+
+    // Drafts are local to the browser and survive reloads.
+    await setEditorSql(page, "SELECT 7 AS lucky;");
+    await page.reload();
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(sqlIndex).click();
+    await expect(page.locator(".cm-content").first()).toContainText("lucky");
+    await expect(page.getByTestId("draft-indicator")).toBeVisible();
+
+    // Live preview runs SELECT statements automatically in static mode.
+    await page.getByRole("button", { name: "Live preview" }).click();
+    await setEditorSql(page, "SELECT COUNT(*) AS total FROM cafes;");
+    await expect(page.getByRole("cell", { name: "14", exact: true })).toBeVisible();
+
+    expect(apiRequests).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
   test("lesson notes persist in the browser", async ({ page }) => {
     const firstLesson = lessons[0];
     await page.goto(`${BASE}/lessons/${firstLesson.slug}`);
