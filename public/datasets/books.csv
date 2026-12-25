@@ -1,0 +1,13 @@
+book_id,title,author_id,genre,published_year,copies_total
+1,The Cartographer's Apprentice,1,Fiction,2019,5
+2,"Small Data, Big Questions",2,Nonfiction,2021,4
+3,A Short History of Rain,3,Fiction,2018,3
+4,The Night Market,4,Mystery,2020,6
+5,Paper Lanterns,5,Poetry,2017,2
+6,Salt Roads,6,Nonfiction,2022,4
+7,The Glass Observatory,2,Fiction,2023,5
+8,Letters to the Harbor,3,Fiction,2016,3
+9,Codebreakers of the River,4,History,2019,4
+10,The Last Tea House,5,Fiction,2021,5
+11,Field Notes from Tomorrow,1,Nonfiction,2024,2
+12,Midnight in Oaxaca,6,Mystery,2020,4

@@ -1,0 +1,24 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# local data
+/data/*.db
+/data/*.db-shm
+/data/*.db-wal
+
+# test artifacts
+/playwright-report/
+/test-results/
+/coverage/
+
+# misc
+.DS_Store
+*.pem
+.env*
+!.env.example
+/tsconfig.tsbuildinfo

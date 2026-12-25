@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+.git
+.github
+data
+test-results
+playwright-report
+coverage
+e2e
+tests
+Dockerfile
+.dockerignore
+.DS_Store
+*.md
+.env*

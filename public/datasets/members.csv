@@ -1,0 +1,11 @@
+member_id,full_name,email,joined_on,city,membership_type
+1,Amara Okafor,amara.okafor@example.com,2023-01-15,Portland,Premium
+2,Ben Castillo,ben.castillo@example.com,2023-04-02,Austin,Basic
+3,Chloe Park,chloe.park@example.com,2023-09-19,Seattle,Premium
+4,Devon Reed,devon.reed@example.com,2024-02-11,Portland,Student
+5,Elena Rossi,elena.rossi@example.com,2024-05-27,Denver,Basic
+6,Farah Ahmed,farah.ahmed@example.com,2024-08-03,Austin,Premium
+7,Gavin Liu,gavin.liu@example.com,2024-11-14,Seattle,Student
+8,Hannah Cole,hannah.cole@example.com,2025-01-09,Portland,Basic
+9,Idris Bello,idris.bello@example.com,2025-02-18,Denver,Premium
+10,Jules Martin,jules.martin@example.com,2025-03-22,Seattle,Student
