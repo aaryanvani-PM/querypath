@@ -558,7 +558,7 @@ Return <code>name</code>, <code>neighborhood</code>, and <code>rating</code>, so
           "Both conditions must hold: rating >= 4.2 AND has_wifi = 1.",
         ],
         explanation:
-          "Eight cafés make the shortlist. Requiring both conditions is the key—OR would let nearly every café through.",
+          "Seven cafés make the shortlist. Requiring both conditions is the key—OR would let nearly every café through.",
       },
     ),
     sqlStep(

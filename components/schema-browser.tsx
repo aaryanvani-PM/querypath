@@ -51,6 +51,10 @@ type SchemaBrowserProps = {
   /** Older callback for table previews; used when onApplySql is not provided. */
   onQueryTable?: (sql: string) => void;
   previewRows?: number;
+  /** Optional initial table to expand when mounted (used by story data cues). */
+  defaultOpenTable?: string | null;
+  /** Optional column name to highlight inside the open table. */
+  highlightedColumn?: string | null;
 };
 
 type PreviewState = {
@@ -96,6 +100,8 @@ export function SchemaBrowser({
   onApplySql,
   onQueryTable,
   previewRows = SAMPLE_LIMIT,
+  defaultOpenTable,
+  highlightedColumn,
 }: SchemaBrowserProps) {
   const usesInternalSchema = providedSchema === undefined;
   const [internalSchema, setInternalSchema] = useState<SchemaInfo | null>(null);
@@ -103,7 +109,7 @@ export function SchemaBrowser({
   const [internalLoading, setInternalLoading] = useState(usesInternalSchema);
 
   // undefined = default to the first table, null = all collapsed.
-  const [openTable, setOpenTable] = useState<string | null | undefined>(undefined);
+  const [openTable, setOpenTable] = useState<string | null | undefined>(defaultOpenTable);
   const [sort, setSort] = useState<ExplorerSort | null>(null);
   const [page, setPage] = useState(0);
   const [selectedColumns, setSelectedColumns] = useState<string[]>([]);
@@ -442,11 +448,19 @@ export function SchemaBrowser({
                         {table.columns.map((column) => {
                           const activeSort = sort?.column === column.name ? sort.dir : null;
                           const checked = selectedColumns.includes(column.name);
+                          const isHighlighted =
+                            highlightedColumn === column.name &&
+                            (!defaultOpenTable || defaultOpenTable === table.name);
                           return (
                             <th
                               key={column.name}
                               scope="col"
-                              className="whitespace-nowrap border-b border-forest-900/12 px-2.5 py-1.5 align-bottom"
+                              data-highlighted={isHighlighted ? "true" : undefined}
+                              className={cn(
+                                "whitespace-nowrap border-b border-forest-900/12 px-2.5 py-1.5 align-bottom transition-colors",
+                                isHighlighted &&
+                                  "bg-gold-300/35 shadow-[inset_0_-2px_0_0_#b3821c]",
+                              )}
                             >
                               <span className="flex items-center gap-1">
                                 <button
@@ -571,6 +585,9 @@ export function SchemaBrowser({
                               const isSelected =
                                 selectedCell?.column === column.name &&
                                 selectedCell.rowIndex === rowIndex;
+                              const isHighlighted =
+                                highlightedColumn === column.name &&
+                                (!defaultOpenTable || defaultOpenTable === table.name);
                               return (
                                 <td
                                   key={column.name}
@@ -590,6 +607,7 @@ export function SchemaBrowser({
                                   className={cn(
                                     "max-w-[220px] cursor-pointer truncate whitespace-nowrap px-2.5 py-1.5 font-mono text-[11.5px] text-forest-950 transition hover:bg-lime-200/50",
                                     typeof cell === "number" && "text-right tabular-nums",
+                                    isHighlighted && "bg-gold-300/18",
                                     isSelected &&
                                       "bg-lime-200/70 shadow-[inset_0_0_0_1.5px_#7aa52f]",
                                   )}

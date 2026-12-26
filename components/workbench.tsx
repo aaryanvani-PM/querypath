@@ -35,6 +35,12 @@ import { useSchema } from "./use-schema";
 import { useSqlDraft } from "./use-sql-draft";
 import { useSqlHistory } from "./use-sql-history";
 
+export type SchemaFocusRequest = {
+  table: string;
+  column?: string;
+  nonce: number;
+};
+
 type WorkbenchProps = {
   step: SqlStep;
   itemType: "lesson" | "project";
@@ -46,6 +52,8 @@ type WorkbenchProps = {
   nextLabel?: string;
   /** Called once a Check passes and progress has been saved. */
   onPassed?: () => void;
+  /** Optional request (e.g. from a story data cue) to open the Schema tab on a table/column. */
+  schemaFocus?: SchemaFocusRequest | null;
 };
 
 const HEADER_BTN =
@@ -66,6 +74,7 @@ export function Workbench({
   onNext,
   nextLabel,
   onPassed,
+  schemaFocus,
 }: WorkbenchProps) {
   const { completeStep } = useProgress();
   const { code, hasDraft, setCode, resetCode } = useSqlDraft(draftKey, step.starterSql);
@@ -83,6 +92,11 @@ export function Workbench({
   const [hintsShown, setHintsShown] = useState(0);
   const [solutionShown, setSolutionShown] = useState(false);
   const [activePanel, setActivePanel] = useState<"output" | "schema">("output");
+  const [handledFocusNonce, setHandledFocusNonce] = useState<number>(0);
+  if (schemaFocus && schemaFocus.nonce !== handledFocusNonce) {
+    setHandledFocusNonce(schemaFocus.nonce);
+    setActivePanel("schema");
+  }
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const [selectionText, setSelectionText] = useState("");
@@ -604,7 +618,14 @@ export function Workbench({
           aria-live="polite"
         >
           {activePanel === "schema" ? (
-            <SchemaBrowser setupSql={step.setupSql} schema={schema} onApplySql={applySql} />
+            <SchemaBrowser
+              key={schemaFocus?.nonce ?? 0}
+              setupSql={step.setupSql}
+              schema={schema}
+              onApplySql={applySql}
+              defaultOpenTable={schemaFocus?.table}
+              highlightedColumn={schemaFocus?.column}
+            />
           ) : (
             <div className="flex flex-col gap-3">
               {outcome && !outcome.passed ? (

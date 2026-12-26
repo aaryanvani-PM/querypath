@@ -5,7 +5,7 @@ const dbPath = process.env.E2E_DB_PATH ?? "data/e2e-test.db";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["platform.spec.ts", "validation.spec.ts"],
+  testMatch: ["platform.spec.ts", "story.spec.ts", "validation.spec.ts"],
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

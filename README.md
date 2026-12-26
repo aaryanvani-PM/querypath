@@ -60,6 +60,12 @@ Highlights:
   column-picking axis controls, and hover, tap, and keyboard-focus tooltips.
 - **Guided projects & capstone** — multi-task projects on realistic e-commerce, café, and
   library datasets; tasks unlock as you verify each query.
+- **Story scenes for guided projects** — the Neighborhood Cafés pilot opens each project
+  task with an inline illustrated scene (original SVG backdrops and an animated SVG cast)
+  where café owners, a barista, a regular, and a reporter ask their questions, highlight
+  the relevant `cafes` columns, and react once your query passes. Scenes are optional per
+  project, never block the workbench, support Back/Next/Play or Hide, respect reduced
+  motion, and run in both server and static builds with no new storage keys.
 - **Unit quizzes** — review a failed attempt question by question, then retake; best score
   is kept (70% needed to pass).
 - **SQL Playground** — free-form queries against six bundled datasets with the same Query
@@ -216,8 +222,8 @@ npm run test:e2e:static           # static mode (out/ under /querypath, localSto
 ```
 
 `npm run test:e2e` builds the app, starts it on port 3210 against a throwaway
-`data/e2e-test.db`, and runs the serial suites in `e2e/platform.spec.ts` and
-`e2e/validation.spec.ts`:
+`data/e2e-test.db`, and runs the serial suites in `e2e/platform.spec.ts`,
+`e2e/story.spec.ts`, and `e2e/validation.spec.ts`:
 
 1. Home → first lesson: readings, a deliberately wrong lesson check, SQL exercise grading.
 2. Guided project: starter rejected, solution verified, task unlock persists on reload.
@@ -233,6 +239,12 @@ npm run test:e2e:static           # static mode (out/ under /querypath, localSto
 8. Home data controls: confirm and run **Reset progress**, then verify progress is back
    to 0/42 and the certificate locks again.
 
+`e2e/story.spec.ts` covers the Neighborhood Cafés story pilot: the overview intro scene
+(illustrated backdrop, cast, dialogue, data cue, hide/show), task scenes (rail switching,
+auto-play/Pause, Back/Next/End of scene, hiding persists across tasks, solving reveals the
+"after your query" reactions in place), reduced-motion animation shutoff, and mobile/axe
+audits.
+
 `e2e/validation.spec.ts` covers the Phase 0 kit: landing page (offer, pricing toggle,
 waitlist, attribution, events, axe-clean), the readiness check (starter fails, hints,
 solution passes, reveal-and-skip, report, persistence across reload, waitlist), the
@@ -242,16 +254,18 @@ and mobile audits (390px width, no horizontal overflow, no tap targets under 24p
 axe-clean). Validation specs never write `/api/progress` or `querypath:data:v1`.
 
 `npm run test:e2e:static` builds the static export, serves `out/` at
-`http://127.0.0.1:3220/querypath/` like GitHub Pages, and runs `e2e/static.spec.ts`
-and `e2e/validation.static.spec.ts`:
+`http://127.0.0.1:3220/querypath/` like GitHub Pages, and runs `e2e/static.spec.ts`,
+`e2e/story.static.spec.ts`, and `e2e/validation.static.spec.ts`:
 first lesson in the browser worker with zero `/api/*` requests, quiz grading/review,
 playground under the base path, the learning cockpit (Query Lens, charts, explorer
 actions, drafts, live preview) with zero `/api/*` requests, notes, certificate
-unlock/print, JSON download + reset, and the exported 404 page. The validation static
-spec exercises the landing page, readiness check (with real grading in the browser
-worker), paywall preview license, and funnel export under `/querypath` with zero
-`/api/*` requests, plus mobile/axe audits. Override ports/db with `E2E_STATIC_PORT`,
-`E2E_PORT`, or `E2E_DB_PATH`.
+unlock/print, JSON download + reset, and the exported 404 page. The static story spec
+plays the pilot scenes (auto-play, solving task 1 to reveal reactions, deep-link reload,
+task switching) under `/querypath` with zero `/api/*` requests and a mobile/axe audit.
+The validation static spec exercises the landing page, readiness check (with real
+grading in the browser worker), paywall preview license, and funnel export under
+`/querypath` with zero `/api/*` requests, plus mobile/axe audits. Override ports/db with
+`E2E_STATIC_PORT`, `E2E_PORT`, or `E2E_DB_PATH`.
 
 ## Project map
 
@@ -265,15 +279,19 @@ app/                   Next.js App Router pages and API routes
                        Phase 0 validation routes
 components/            UI: SQL workbench, practice playground, Query Lens, custom SVG
                        charts (charts/), data explorer, editor, error coach, quiz, playground
+components/story/      Story scene stage + SVG character rig and illustrated backdrops
 components/validation/ Phase 0 landing page, waitlist form, billing toggle, paywall
                        prototype, funnel snapshot
 components/interview/  Free 3-question readiness check and report
 components/charts/     Hand-built bar, line, scatter, and KPI SVG chart components
 content/               Original curriculum: units 1–9, datasets, public content API
+content/stories/       Story worlds (pilot: harbor-cafes for project p2)
 content/interview/     Original readiness-check prompts
 lib/sql/               Grading, clauses/query-plan parser, stage inspection, experiments,
                        error coach, schema helpers, browser worker client, Node runner
 lib/interview/         Sampler scoring, skill breakdown, storage, client store
+lib/story/             Story types and player helpers (speaker lookup, line stepping,
+                       auto-play timing, scene position)
 lib/validation/        Funnel events + attribution, waitlist, pricing, preview license,
                        export report, client stores
 research/              Phase 0 validation kit docs: interview script, screener, price
@@ -291,8 +309,9 @@ scripts/               Content validator, dataset exporter, worker + static expo
 public/                Built worker, SQLite WASM, practice datasets
 tests/                 Vitest suites (grading, progress, persistence, browser store, content,
                        interview sampler, validation funnel/waitlist/license)
-e2e/                   Playwright specs (platform.spec.ts, static.spec.ts,
-                       validation.spec.ts, validation.static.spec.ts; validation-helpers.ts)
+e2e/                   Playwright specs (platform.spec.ts, story.spec.ts, static.spec.ts,
+                       story.static.spec.ts, validation.spec.ts,
+                       validation.static.spec.ts; validation-helpers.ts)
 .github/workflows/     GitHub Pages deploy workflow
 Dockerfile             Node-hosted container image
 ```
@@ -321,6 +340,15 @@ broken references, lessons whose starters already pass, solutions that don't pas
 their own checks, and reading-step examples that cannot run on their practice dataset
 (mark illustrative snippets with `practice: false`). To regenerate the practice files in
 `public/datasets/`, run `npx tsx scripts/export-datasets.ts`.
+
+Story worlds live in `content/stories/` (one per guided project, keyed by `projectId`).
+A world declares its cast, backdrops (ids map to the SVG art in
+`components/story/backdrops/`), and beats in order: `"intro"`, one beat per task id, and
+an optional `"outro"`, each with 1–2 on-stage characters, 1–6 short lines, and an
+optional data cue and post-solve `after` lines. `npm run validate:content` enforces those
+constraints and fails on missing tasks, unknown cast/backdrops, off-stage speakers, or
+overlong lines. `components/project-player.tsx` renders the stage inline above the brief
+and workbench whenever a project has a story world; projects without one are unchanged.
 
 ## Originality
 

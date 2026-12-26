@@ -21,6 +21,9 @@ import {
 } from "../content";
 import { ALL_DATASETS } from "../content/datasets";
 import { readinessCheck } from "../content/interview/readiness-check";
+import { storyWorlds } from "../content/stories";
+import { STORY_MOODS } from "../lib/story/player";
+import type { StoryLine } from "../lib/story/types";
 import type { ChoiceStep, Lesson, ReadStep, SqlStep } from "../lib/content/types";
 
 const partial = process.argv.includes("--partial");
@@ -147,6 +150,44 @@ async function validateSqlStep(
   } catch (error) {
     // A crashing invalid reference/starter is worth reporting.
     fail(`${label}: starter validation crashed — ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+const STORY_SPECIAL_SPEAKERS = new Set(["you", "narrator"]);
+const STORY_MAX_LINE_LENGTH = 180;
+
+function validateStoryLines(
+  label: string,
+  lines: StoryLine[],
+  kind: "lines" | "after",
+  castIds: Set<string>,
+  onStage: Set<string>,
+) {
+  if (kind === "lines") {
+    if (lines.length < 1 || lines.length > 6) {
+      fail(`${label}: needs 1–6 ${kind} (found ${lines.length})`);
+    }
+  } else if (lines.length > 3) {
+    fail(`${label}: at most 3 after-question lines (found ${lines.length})`);
+  }
+  for (const [index, line] of lines.entries()) {
+    const lineLabel = `${label} ${kind}[${index}]`;
+    if (!line.text.trim()) fail(`${lineLabel}: empty text`);
+    if (line.text.length > STORY_MAX_LINE_LENGTH) {
+      fail(
+        `${lineLabel}: text is ${line.text.length} characters (max ${STORY_MAX_LINE_LENGTH})`,
+      );
+    }
+    if (line.mood && !STORY_MOODS.includes(line.mood)) {
+      fail(`${lineLabel}: unknown mood ${line.mood}`);
+    }
+    if (!STORY_SPECIAL_SPEAKERS.has(line.speaker)) {
+      if (!castIds.has(line.speaker)) {
+        fail(`${lineLabel}: unknown speaker ${line.speaker}`);
+      } else if (!onStage.has(line.speaker)) {
+        fail(`${lineLabel}: speaker ${line.speaker} is not in the scene cast`);
+      }
+    }
   }
 }
 
@@ -311,6 +352,141 @@ async function main() {
     }
   }
 
+  // Story layer: every world must cover its project (intro + each task id +
+  // optional outro), keep beats in order, use its own cast/backdrops, and keep
+  // lines short enough to fit the inline stage.
+  const storyProjectIds = new Set<string>();
+  let storyBeatCount = 0;
+  let storyLineCount = 0;
+  for (const world of storyWorlds) {
+    const label = `story ${world.id}`;
+    if (storyProjectIds.has(world.projectId)) {
+      fail(`${label}: duplicate story for project ${world.projectId}`);
+    }
+    storyProjectIds.add(world.projectId);
+    const project = projects.find((item) => item.id === world.projectId);
+    if (!project) {
+      fail(`${label}: unknown project ${world.projectId}`);
+      continue;
+    }
+    if (!world.title.trim()) fail(`${label}: missing title`);
+    if (!world.roleLabel.trim()) fail(`${label}: missing roleLabel`);
+    if (!world.premise.trim()) fail(`${label}: missing premise`);
+
+    checkUnique(`${label} cast id`, world.cast.map((character) => character.id));
+    const castIds = new Set(world.cast.map((character) => character.id));
+    for (const character of world.cast) {
+      const cLabel = `${label}/cast ${character.id}`;
+      if (!character.name.trim()) fail(`${cLabel}: missing name`);
+      if (!character.role.trim()) fail(`${cLabel}: missing role`);
+      if (!character.tone.strong.trim()) fail(`${cLabel}: missing tone.strong`);
+      if (!character.tone.soft.trim()) fail(`${cLabel}: missing tone.soft`);
+      if (!character.tone.ink.trim()) fail(`${cLabel}: missing tone.ink`);
+    }
+
+    checkUnique(`${label} backdrop id`, world.backdrops.map((backdrop) => backdrop.id));
+    const backdropIds = new Set(world.backdrops.map((backdrop) => backdrop.id));
+    for (const backdrop of world.backdrops) {
+      if (!backdrop.alt.trim()) fail(`${label}/backdrop ${backdrop.id}: missing alt text`);
+    }
+
+    const expectedOrder = [
+      "intro",
+      ...project.tasks.map((task) => task.id),
+      ...(world.beats.outro ? ["outro"] : []),
+    ];
+    if (JSON.stringify(world.order) !== JSON.stringify(expectedOrder)) {
+      fail(
+        `${label}: order must be intro, every task id, then optional outro (expected ${expectedOrder.join(", ")}; got ${world.order.join(", ")})`,
+      );
+    }
+    for (const beatId of Object.keys(world.beats)) {
+      if (!world.order.includes(beatId)) fail(`${label}: beat ${beatId} is not listed in order`);
+    }
+
+    for (const beatId of world.order) {
+      const beat = world.beats[beatId];
+      const bLabel = `${label}/${beatId}`;
+      if (!beat) {
+        fail(`${bLabel}: missing beat`);
+        continue;
+      }
+      storyBeatCount += 1;
+      if (beat.id !== beatId) fail(`${bLabel}: beat.id ${beat.id} does not match its key`);
+      if (!beat.title.trim()) fail(`${bLabel}: missing title`);
+      if (!backdropIds.has(beat.backdrop)) {
+        fail(`${bLabel}: backdrop ${beat.backdrop} is not declared by the world`);
+      }
+      if (beat.cast.length < 1 || beat.cast.length > 2) {
+        fail(`${bLabel}: cast must list 1–2 characters (found ${beat.cast.length})`);
+      }
+      checkUnique(`${bLabel} cast`, beat.cast);
+      const onStage = new Set(beat.cast);
+      for (const characterId of beat.cast) {
+        if (!castIds.has(characterId)) fail(`${bLabel}: unknown cast member ${characterId}`);
+      }
+      if (beat.cue) {
+        if (!beat.cue.table.trim()) fail(`${bLabel}: cue is missing a table`);
+        if (beat.cue.columns.length === 0) fail(`${bLabel}: cue needs at least one column`);
+        checkUnique(`${bLabel} cue column`, beat.cue.columns);
+        if (beat.cue.columns.some((column) => !column.trim())) {
+          fail(`${bLabel}: cue has an empty column`);
+        }
+        const cueTask = project.tasks.find((task) => task.id === beatId) ?? project.tasks[0];
+        if (cueTask) {
+          try {
+            const schema = getSchema(SQL, cueTask.setupSql);
+            const tableInfo = schema.tables.find((table) => table.name === beat.cue?.table);
+            if (!tableInfo) {
+              fail(`${bLabel}: cue table ${beat.cue.table} does not exist in ${project.id} schema`);
+            } else {
+              const tableCols = new Set(tableInfo.columns.map((column) => column.name));
+              for (const column of beat.cue.columns) {
+                if (!tableCols.has(column)) {
+                  fail(`${bLabel}: cue column ${beat.cue.table}.${column} does not exist in schema`);
+                }
+              }
+            }
+          } catch (error) {
+            fail(`${bLabel}: cue schema check failed — ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+      }
+      if (beat.expect) {
+        const task = project.tasks.find((item) => item.id === beatId);
+        if (!task) {
+          fail(`${bLabel}: expect is only valid on task beats`);
+        } else {
+          try {
+            const result = runQuery(SQL, task.setupSql, task.solutionSql, 500);
+            if (beat.expect.rowCount !== undefined && result.rowCount !== beat.expect.rowCount) {
+              fail(
+                `${bLabel}: expect.rowCount is ${beat.expect.rowCount}, but solution returned ${result.rowCount} rows`,
+              );
+            }
+            if (beat.expect.includes && beat.expect.includes.length > 0) {
+              const flat = new Set(result.rows.flat().map((cell) => String(cell)));
+              for (const expectedValue of beat.expect.includes) {
+                if (!flat.has(expectedValue)) {
+                  fail(
+                    `${bLabel}: expect.includes value "${expectedValue}" is missing from solution output`,
+                  );
+                }
+              }
+            }
+          } catch (error) {
+            fail(`${bLabel}: expect check failed — ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+      }
+      validateStoryLines(bLabel, beat.lines, "lines", castIds, onStage);
+      if (beat.after) {
+        validateStoryLines(bLabel, beat.after, "after", castIds, onStage);
+      }
+      storyLineCount += beat.lines.length + (beat.after?.length ?? 0);
+    }
+  }
+
   if (!partial) {
     const expected = {
       units: 9,
@@ -345,6 +521,13 @@ async function main() {
   console.log(
     `Readiness check: ${readinessCheck.length} interview prompts (${readinessCheck.map((prompt) => prompt.skill).join(", ")})`,
   );
+  if (storyWorlds.length > 0) {
+    console.log(
+      `Story scenes: ${storyWorlds.length} world${storyWorlds.length === 1 ? "" : "s"} · ${storyBeatCount} scenes · ${storyLineCount} lines (${storyWorlds
+        .map((world) => `${world.id} → ${world.projectId}`)
+        .join(", ")})`,
+    );
+  }
   for (const unit of outline.units) {
     console.log(
       `  Unit ${unit.number}: ${unit.lessons.length} lessons, ${unit.lessons.reduce((total, lesson) => total + lesson.stepCount, 0)} steps, project "${unit.project.title}" (${unit.project.taskCount} tasks)${unit.quiz ? `, quiz (${unit.quiz.questionCount} questions)` : ""}`,

@@ -24,10 +24,12 @@ import {
   EYEBROW,
 } from "@/lib/theme";
 import { projectDraftKey } from "@/lib/draft-store";
+import { getStoryForProject } from "@/content/stories";
 import { Markdown } from "./markdown";
 import { ProgressBar } from "./progress-bar";
 import { useProgress } from "./progress-provider";
-import { Workbench } from "./workbench";
+import { StoryStage } from "./story/story-stage";
+import { Workbench, type SchemaFocusRequest } from "./workbench";
 
 type ProjectPlayerProps = {
   project: Project;
@@ -40,6 +42,8 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
   const theme = accentFor(project.isCapstone ? "gold" : unit.accent);
 
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [storyHidden, setStoryHidden] = useState(false);
+  const [schemaFocus, setSchemaFocus] = useState<SchemaFocusRequest | null>(null);
 
   useEffect(() => {
     // Apply the `?task=` query string after mount (including on static exports)
@@ -69,9 +73,31 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
     ? project.tasks.findIndex((task) => task.id === firstIncomplete.id)
     : -1;
 
+  // Story layer (optional per project): intro on the overview, one scene per
+  // task, and a closing scene once every task is complete.
+  const story = getStoryForProject(project.id);
+  const storyBeatId = story
+    ? activeTask
+      ? activeTask.id
+      : allDone && story.beats.outro
+        ? "outro"
+        : "intro"
+    : null;
+  const storyBeat = story && storyBeatId ? story.beats[storyBeatId] ?? null : null;
+  const storySceneIndex = story && storyBeat ? story.order.indexOf(storyBeat.id) : -1;
+
+  const handleSelectCue = useCallback((table: string, column?: string) => {
+    setSchemaFocus((current) => ({
+      table,
+      column,
+      nonce: (current?.nonce ?? 0) + 1,
+    }));
+  }, []);
+
   const selectTask = useCallback(
     (taskId: string | null) => {
       setActiveTaskId(taskId);
+      setSchemaFocus(null);
       // Keep the current pathname (including any deployment base path) and update only the query.
       const pathname = window.location.pathname;
       const url = taskId ? `${pathname}?task=${encodeURIComponent(taskId)}` : pathname;
@@ -273,6 +299,19 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
 
         {/* Main panel */}
         <div className="min-w-0">
+          {story && storyBeat ? (
+            <StoryStage
+              key={storyBeat.id}
+              world={story}
+              beat={storyBeat}
+              sceneNumber={storySceneIndex >= 0 ? storySceneIndex + 1 : 1}
+              sceneCount={story.order.length}
+              solved={activeTask ? completedIds.has(activeTask.id) : false}
+              hidden={storyHidden}
+              onToggleHidden={() => setStoryHidden((hidden) => !hidden)}
+              onSelectCue={activeTask ? handleSelectCue : undefined}
+            />
+          ) : null}
           {activeTask ? (
             <div className="grid gap-5 xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] xl:items-start">
               <article
@@ -327,6 +366,7 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
                 draftKey={projectDraftKey(project.id, activeTask.id)}
                 onNext={() => selectTask(nextTask ? nextTask.id : null)}
                 nextLabel={nextTask ? "Next task" : "Back to overview"}
+                schemaFocus={schemaFocus}
               />
             </div>
           ) : (
