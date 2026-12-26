@@ -12,12 +12,15 @@ import {
   getPracticeSetups,
 } from "../lib/practice";
 import {
+  getLessonBySlug,
   lessons,
   outline,
   projects,
   quizzes,
   units,
 } from "../content";
+import { ALL_DATASETS } from "../content/datasets";
+import { readinessCheck } from "../content/interview/readiness-check";
 import type { ChoiceStep, Lesson, ReadStep, SqlStep } from "../lib/content/types";
 
 const partial = process.argv.includes("--partial");
@@ -240,6 +243,74 @@ async function main() {
     }
   }
 
+  // Phase 0 readiness-check prompts: every starter must run and fail, every
+  // solution must pass, and every review lesson must exist.
+  checkUnique("readiness prompt id", readinessCheck.map((prompt) => prompt.id));
+  if (readinessCheck.length !== 3) {
+    fail(`Readiness check: expected 3 prompts, found ${readinessCheck.length}`);
+  }
+  const skills = new Set(["aggregation", "joins", "window"]);
+  for (const prompt of readinessCheck) {
+    const label = `readiness prompt ${prompt.id}`;
+    if (!prompt.title.trim()) fail(`${label}: missing title`);
+    if (!prompt.scenario.trim()) fail(`${label}: missing scenario`);
+    if (!prompt.prompt.trim()) fail(`${label}: missing prompt`);
+    if (!prompt.explanation.trim()) fail(`${label}: missing explanation`);
+    if (!prompt.followUp.trim()) fail(`${label}: missing followUp`);
+    if (!prompt.skillLabel.trim()) fail(`${label}: missing skillLabel`);
+    if (!prompt.datasetLabel.trim()) fail(`${label}: missing datasetLabel`);
+    if (!skills.has(prompt.skill)) fail(`${label}: unknown skill ${prompt.skill}`);
+    if (!Number.isFinite(prompt.minutes) || prompt.minutes <= 0) {
+      fail(`${label}: minutes must be positive`);
+    }
+    if (prompt.hints.length === 0) fail(`${label}: needs at least one hint`);
+    if (prompt.hints.some((hint) => !hint.trim())) fail(`${label}: empty hint`);
+    if (!(prompt.datasetId in ALL_DATASETS)) {
+      fail(`${label}: unknown datasetId ${prompt.datasetId}`);
+      continue;
+    }
+    if (!getLessonBySlug(prompt.reviewLessonSlug)) {
+      fail(`${label}: unknown review lesson ${prompt.reviewLessonSlug}`);
+    }
+    if (!prompt.starterSql.trim()) fail(`${label}: missing starterSql`);
+    if (!prompt.solutionSql.trim()) fail(`${label}: missing solutionSql`);
+
+    const rules = {
+      setupSql: ALL_DATASETS[prompt.datasetId].sql,
+      solutionSql: prompt.solutionSql,
+      orderMatters: prompt.orderMatters,
+      compareColumns: prompt.compareColumns,
+      numericTolerance: prompt.numericTolerance,
+    };
+    try {
+      const solutionOutcome = gradeExercise(SQL, {
+        ...rules,
+        learnerSql: prompt.solutionSql,
+      });
+      if (!solutionOutcome.passed) {
+        fail(
+          `${label}: reference solution does not pass — ${solutionOutcome.feedback} ${solutionOutcome.error ?? ""}`,
+        );
+      }
+    } catch (error) {
+      fail(`${label}: reference solution crashed — ${error instanceof Error ? error.message : String(error)}`);
+    }
+    try {
+      const starterOutcome = gradeExercise(SQL, {
+        ...rules,
+        learnerSql: prompt.starterSql,
+      });
+      if (starterOutcome.passed) {
+        fail(`${label}: starter SQL already passes; replace it with an unsolved attempt`);
+      }
+      if (starterOutcome.error) {
+        fail(`${label}: starter SQL errors instead of running — ${starterOutcome.error}`);
+      }
+    } catch (error) {
+      fail(`${label}: starter validation crashed — ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
   if (!partial) {
     const expected = {
       units: 9,
@@ -270,6 +341,9 @@ async function main() {
   );
   console.log(
     `Steps checked: ${sqlCount} SQL exercises, ${readCount} readings, ${choiceCount} lesson checks, ${questionCount} quiz questions`,
+  );
+  console.log(
+    `Readiness check: ${readinessCheck.length} interview prompts (${readinessCheck.map((prompt) => prompt.skill).join(", ")})`,
   );
   for (const unit of outline.units) {
     console.log(

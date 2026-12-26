@@ -163,6 +163,40 @@ Practice files for Unit 6 (`library.sql`, `members.csv`, `books.csv`, `loans.csv
 walkthrough) are in [`public/datasets/`](public/datasets/) and served at `/datasets/`.
 They are also checked into the repo so you can practice the `sqlite3` CLI offline.
 
+## Phase 0 validation kit (offer, sampler, paywall prototype, funnel)
+
+Before building billing, license infrastructure, or a real content gate, the app ships
+a browser-only validation kit for testing the planned **free Unit 1 + paid Interview
+Pro** offer. See [`research/README.md`](research/README.md) for the offer hypothesis,
+go/no-go gates, interview kit, and payment-provider shortlist (Lemon Squeezy is ruled
+out because it is winding down in 2026–2027).
+
+| Route | What it is |
+| --- | --- |
+| `/start` | Landing page for the offer: free Unit 1 vs planned Interview Pro, pricing hypothesis ($14.99/month, $99/year, $79/year founding for the first 50), FAQ, and waitlist |
+| `/interview/check` | Free 3-question **SQL interview readiness check** on real datasets (aggregation, joins, window functions): timer, hints, reveal-and-skip, grading through the same browser SQL worker, score, skill breakdown, review-lesson links, and waitlist |
+| `/preview/paywall` | Organizer preview of the end-of-Unit-1 paywall: monthly/annual toggle, locked Units 2–9 cards, mock license activation (`QP-DEMO-2026`), reset, and waitlist |
+| `/preview/funnel` | Organizer snapshot of locally recorded funnel events and waitlist leads against the go/no-go gates, with JSON export, refresh, and clear |
+
+The validation pages are linked from the home hero and footer; the paywall and funnel
+previews are intentionally not in the course navigation. Everything works in both
+server and static GitHub Pages builds without `/api/*` calls, using separate
+browser-storage keys so course progress is never touched:
+
+- `querypath:funnel:v1` — funnel events with first-touch attribution (UTM parameters,
+  external referrer, or direct) and weekly UTC-Monday summaries.
+- `querypath:waitlist:v1` — deduplicated waitlist leads.
+- `querypath:sampler:v1` — readiness-check attempts (latest 10).
+- `querypath:paywall-preview:v1` — mock preview license state.
+
+**Honest defaults:** no payment is collected, no accounts exist, and the course is not
+gated yet. Without configuration, emails are saved only in the browser and funnel
+events stay in local storage (plus `window.dataLayer` for measurement tags). Optional
+build-time environment variables (see [`.env.example`](.env.example)) connect real
+receivers: `NEXT_PUBLIC_WAITLIST_ENDPOINT` (receives `POST` JSON for waitlist leads) and
+`NEXT_PUBLIC_ANALYTICS_ENDPOINT` (receives each event via `sendBeacon`/`fetch`).
+Research materials live in [`research/`](research/).
+
 ## Verification
 
 ```sh
@@ -182,7 +216,8 @@ npm run test:e2e:static           # static mode (out/ under /querypath, localSto
 ```
 
 `npm run test:e2e` builds the app, starts it on port 3210 against a throwaway
-`data/e2e-test.db`, and runs the serial suite in `e2e/platform.spec.ts`:
+`data/e2e-test.db`, and runs the serial suites in `e2e/platform.spec.ts` and
+`e2e/validation.spec.ts`:
 
 1. Home → first lesson: readings, a deliberately wrong lesson check, SQL exercise grading.
 2. Guided project: starter rejected, solution verified, task unlock persists on reload.
@@ -198,13 +233,25 @@ npm run test:e2e:static           # static mode (out/ under /querypath, localSto
 8. Home data controls: confirm and run **Reset progress**, then verify progress is back
    to 0/42 and the certificate locks again.
 
+`e2e/validation.spec.ts` covers the Phase 0 kit: landing page (offer, pricing toggle,
+waitlist, attribution, events, axe-clean), the readiness check (starter fails, hints,
+solution passes, reveal-and-skip, report, persistence across reload, waitlist), the
+paywall prototype (locked cards, mock license activation/reset, persistence, waitlist),
+the funnel snapshot (gate math, stage counts, sources, weekly rows, JSON export, clear),
+and mobile audits (390px width, no horizontal overflow, no tap targets under 24px,
+axe-clean). Validation specs never write `/api/progress` or `querypath:data:v1`.
+
 `npm run test:e2e:static` builds the static export, serves `out/` at
-`http://127.0.0.1:3220/querypath/` like GitHub Pages, and runs `e2e/static.spec.ts`:
+`http://127.0.0.1:3220/querypath/` like GitHub Pages, and runs `e2e/static.spec.ts`
+and `e2e/validation.static.spec.ts`:
 first lesson in the browser worker with zero `/api/*` requests, quiz grading/review,
 playground under the base path, the learning cockpit (Query Lens, charts, explorer
 actions, drafts, live preview) with zero `/api/*` requests, notes, certificate
-unlock/print, JSON download + reset, and the exported 404 page. Override ports/db with
-`E2E_PORT`, `E2E_DB_PATH`, or `E2E_STATIC_PORT`.
+unlock/print, JSON download + reset, and the exported 404 page. The validation static
+spec exercises the landing page, readiness check (with real grading in the browser
+worker), paywall preview license, and funnel export under `/querypath` with zero
+`/api/*` requests, plus mobile/axe audits. Override ports/db with `E2E_STATIC_PORT`,
+`E2E_PORT`, or `E2E_DB_PATH`.
 
 ## Project map
 
@@ -214,12 +261,23 @@ app/                   Next.js App Router pages and API routes
   api/notes/           per-lesson notes (server mode)
   api/quizzes/         quiz attempts (server mode)
   units, lessons, projects, quizzes, playground, certificate
+  start, interview/check, preview/paywall, preview/funnel
+                       Phase 0 validation routes
 components/            UI: SQL workbench, practice playground, Query Lens, custom SVG
                        charts (charts/), data explorer, editor, error coach, quiz, playground
+components/validation/ Phase 0 landing page, waitlist form, billing toggle, paywall
+                       prototype, funnel snapshot
+components/interview/  Free 3-question readiness check and report
 components/charts/     Hand-built bar, line, scatter, and KPI SVG chart components
 content/               Original curriculum: units 1–9, datasets, public content API
+content/interview/     Original readiness-check prompts
 lib/sql/               Grading, clauses/query-plan parser, stage inspection, experiments,
                        error coach, schema helpers, browser worker client, Node runner
+lib/interview/         Sampler scoring, skill breakdown, storage, client store
+lib/validation/        Funnel events + attribution, waitlist, pricing, preview license,
+                       export report, client stores
+research/              Phase 0 validation kit docs: interview script, screener, price
+                       ladder, recruitment posts, findings template, funnel plan
 lib/data-explorer.ts   SQL builders for stats, sorting, paging, filters, distributions
 lib/result-chart.ts    Column profiling, chart capabilities, scales, formatting
 lib/draft-store.ts     localStorage SQL drafts shared by every surface
@@ -231,8 +289,10 @@ lib/db.ts              node:sqlite connection (QUERYPATH_DB)
 workers/sql-worker.ts  Web Worker hosting sql.js (SQLite WASM)
 scripts/               Content validator, dataset exporter, worker + static export helpers
 public/                Built worker, SQLite WASM, practice datasets
-tests/                 Vitest suites (grading, progress, persistence, browser store, content)
-e2e/                   Playwright specs (platform.spec.ts, static.spec.ts)
+tests/                 Vitest suites (grading, progress, persistence, browser store, content,
+                       interview sampler, validation funnel/waitlist/license)
+e2e/                   Playwright specs (platform.spec.ts, static.spec.ts,
+                       validation.spec.ts, validation.static.spec.ts; validation-helpers.ts)
 .github/workflows/     GitHub Pages deploy workflow
 Dockerfile             Node-hosted container image
 ```

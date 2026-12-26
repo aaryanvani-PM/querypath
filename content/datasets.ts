@@ -435,3 +435,5 @@ export const ALL_DATASETS: Record<string, { label: string; sql: string }> = {
   library: { label: "Riverbend Library", sql: LIBRARY_SETUP },
   capstone: { label: "Harbor Goods — Complete Dataset", sql: CAPSTONE_SETUP },
 };
+
+export type DatasetId = keyof typeof ALL_DATASETS;

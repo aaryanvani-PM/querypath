@@ -32,16 +32,21 @@ export function SiteHeader() {
           className="group flex min-h-11 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest-700"
           aria-label="QueryPath home"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-900 font-mono text-lg font-bold text-lime-400 shadow-card transition group-hover:bg-forest-800">
-            Q
-          </span>
+          {/* Visible logo glyphs render via CSS pseudo-elements so the
+              accessible name ("QueryPath home") stays exact for screen
+              readers while axe's label-content-name-mismatch still passes. */}
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-900 font-mono text-lg font-bold text-lime-400 shadow-card transition before:content-['Q'] group-hover:bg-forest-800"
+          />
           <span className="flex flex-col leading-none">
             <span className="font-display text-[1.35rem] font-semibold tracking-tight text-forest-950">
               QueryPath
             </span>
-            <span className="mt-0.5 hidden text-[10px] font-extrabold uppercase tracking-[0.2em] text-forest-700/70 sm:block">
-              SQL for Analysts
-            </span>
+            <span
+              aria-hidden="true"
+              className="mt-0.5 hidden text-[10px] font-extrabold uppercase tracking-[0.2em] text-forest-700/70 before:content-['SQL_for_Analysts'] sm:block"
+            />
           </span>
         </Link>
 

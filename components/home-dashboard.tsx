@@ -124,7 +124,22 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
               Open playground
             </Link>
           </div>
-          <p className="mt-3 text-xs font-semibold text-forest-700/80">
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-forest-800">
+            <Link
+              href="/interview/check"
+              className="inline-flex min-h-11 items-center gap-1.5 underline decoration-forest-900/25 underline-offset-4 hover:text-forest-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
+              Take the free 3-question SQL check
+            </Link>
+            <Link
+              href="/start"
+              className="inline-flex min-h-11 items-center gap-1.5 underline decoration-forest-900/25 underline-offset-4 hover:text-forest-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700"
+            >
+              What&apos;s free vs Interview Pro
+            </Link>
+          </div>
+          <p className="mt-1 text-xs font-semibold text-forest-700/80">
             {loading ? "Loading your progress…" : `Next up — ${nextDetail}`}
           </p>
 

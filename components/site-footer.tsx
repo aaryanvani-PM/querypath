@@ -21,6 +21,12 @@ export function SiteFooter() {
           <Link href="/certificate" className="inline-flex min-h-11 items-center underline decoration-forest-900/25 underline-offset-4 hover:text-forest-900 sm:min-h-0">
             Certificate
           </Link>
+          <Link href="/interview/check" className="inline-flex min-h-11 items-center underline decoration-forest-900/25 underline-offset-4 hover:text-forest-900 sm:min-h-0">
+            Free SQL check
+          </Link>
+          <Link href="/start" className="inline-flex min-h-11 items-center underline decoration-forest-900/25 underline-offset-4 hover:text-forest-900 sm:min-h-0">
+            Free vs Pro
+          </Link>
         </div>
       </div>
     </footer>

@@ -5,7 +5,7 @@ const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "/querypath").replace(/\/
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "static.spec.ts",
+  testMatch: ["static.spec.ts", "validation.static.spec.ts"],
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

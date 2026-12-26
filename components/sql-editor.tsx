@@ -84,6 +84,7 @@ export function SqlEditor({
       EditorView.contentAttributes.of({
         "aria-label": ariaLabel,
         "aria-multiline": "true",
+        tabindex: "0",
         spellcheck: "false",
       }),
     ];
