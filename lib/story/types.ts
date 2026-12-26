@@ -71,6 +71,10 @@ export const STORY_BACKDROP_IDS = [
   "cafe-counter",
   "cafe-waterfront",
   "cafe-terrace",
+  "bookstore",
+  "warehouse-office",
+  "library",
+  "interview-room",
 ] as const;
 
 export type StoryBackdropId = (typeof STORY_BACKDROP_IDS)[number];
@@ -115,6 +119,8 @@ export type StoryBeat = {
   backdrop: StoryBackdropId;
   /** Optional bespoke illustrated scene image path (relative to public/). */
   sceneImage?: string;
+  /** Optional looping MP4/WebM clip path (relative to public/) for future animated scenes. */
+  videoClip?: string;
   /** Optional alt description for `sceneImage`. */
   sceneAlt?: string;
   /** Optional interactive data-board visualization id matched to this beat. */

@@ -238,7 +238,7 @@ class StoryAudioEngine {
       lfoGain.connect(filter.frequency);
       lfo.start();
       this.ambientNodes.push(lfo, lfoGain);
-    } else {
+    } else if (backdrop === "cafe-terrace") {
       // Golden-hour terrace breeze + soft occasional chimes
       filter.type = "lowpass";
       filter.frequency.value = 390;
@@ -246,6 +246,24 @@ class StoryAudioEngine {
       const chimeTimer = window.setInterval(() => {
         if (Math.random() < 0.55) this.playTerraceChime();
       }, 5200);
+      this.timers.push(chimeTimer);
+    } else if (backdrop === "bookstore" || backdrop === "library") {
+      // Quiet timber reading room tone + gentle page-turn whispers
+      filter.type = "lowpass";
+      filter.frequency.value = 310;
+      bedGain.gain.value = 0.12;
+      const pageTimer = window.setInterval(() => {
+        if (Math.random() < 0.4) this.playEspressoSteam();
+      }, 7400);
+      this.timers.push(pageTimer);
+    } else {
+      // Modern analytics studio / interview room subtle soft air bed + chime
+      filter.type = "lowpass";
+      filter.frequency.value = 340;
+      bedGain.gain.value = 0.11;
+      const chimeTimer = window.setInterval(() => {
+        if (Math.random() < 0.35) this.playTerraceChime();
+      }, 9000);
       this.timers.push(chimeTimer);
     }
 

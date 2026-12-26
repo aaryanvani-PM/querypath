@@ -1,9 +1,13 @@
 import type { ComponentType } from "react";
 import type { StoryBackdropId } from "@/lib/story/types";
+import { BookstoreBackdrop } from "./backdrops/bookstore";
 import { CafeCounterBackdrop } from "./backdrops/cafe-counter";
 import { CafeStreetBackdrop } from "./backdrops/cafe-street";
 import { CafeTerraceBackdrop } from "./backdrops/cafe-terrace";
 import { CafeWaterfrontBackdrop } from "./backdrops/cafe-waterfront";
+import { InterviewRoomBackdrop } from "./backdrops/interview-room";
+import { LibraryBackdrop } from "./backdrops/library";
+import { WarehouseOfficeBackdrop } from "./backdrops/warehouse-office";
 
 type BackdropComponent = ComponentType<{ label: string }>;
 
@@ -12,6 +16,10 @@ const BACKDROPS: Record<StoryBackdropId, BackdropComponent> = {
   "cafe-counter": CafeCounterBackdrop,
   "cafe-waterfront": CafeWaterfrontBackdrop,
   "cafe-terrace": CafeTerraceBackdrop,
+  bookstore: BookstoreBackdrop,
+  "warehouse-office": WarehouseOfficeBackdrop,
+  library: LibraryBackdrop,
+  "interview-room": InterviewRoomBackdrop,
 };
 
 type StoryBackdropProps = {

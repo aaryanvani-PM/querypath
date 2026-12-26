@@ -37,10 +37,16 @@ describe("story registry", () => {
     expect(getStoryById("harbor-cafes")).toBe(world);
   });
 
-  it("returns null for projects without story scenes", () => {
-    expect(getStoryForProject("p1")).toBeNull();
+  it("returns null for unknown project or story ids", () => {
     expect(getStoryForProject("not-a-project")).toBeNull();
     expect(getStoryById("nope")).toBeNull();
+  });
+
+  it("registers a unique story world for all 9 projects", () => {
+    expect(storyWorlds).toHaveLength(9);
+    for (const p of projects) {
+      expect(getStoryForProject(p.id), `story for ${p.id}`).not.toBeNull();
+    }
   });
 
   it("registers at most one story world per project", () => {
