@@ -33,7 +33,19 @@ export async function POST(
     return NextResponse.json({ error: "Invalid quiz submission." }, { status: 400 });
   }
 
-  const answers = parsed.data.answers;
+  const rawAnswers = parsed.data.answers;
+  const questionMap = new Map(quiz.questions.map((question) => [question.id, question]));
+  const answers: Record<string, number> = {};
+  for (const [questionId, optionIndex] of Object.entries(rawAnswers)) {
+    const question = questionMap.get(questionId);
+    if (!question) {
+      return NextResponse.json({ error: "Invalid quiz submission." }, { status: 400 });
+    }
+    if (optionIndex < 0 || optionIndex >= question.options.length) {
+      return NextResponse.json({ error: "Invalid quiz submission." }, { status: 400 });
+    }
+    answers[questionId] = optionIndex;
+  }
   const outcome = gradeQuizAnswers(quiz, answers);
 
   saveQuizAttempt({

@@ -14,7 +14,7 @@ await build({
   platform: "browser",
   format: "iife",
   target: ["es2020"],
-  minify: process.env.NODE_ENV === "production",
+  minify: true,
   logLevel: "warning",
 });
 

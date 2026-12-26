@@ -65,7 +65,13 @@ function sendFile(request, response, file, status = 200) {
 const server = createServer((request, response) => {
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    const pathname = decodeURIComponent(url.pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      response.writeHead(400).end("Bad request");
+      return;
+    }
 
     if (basePath) {
       if (pathname === basePath) {

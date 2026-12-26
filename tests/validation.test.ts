@@ -12,7 +12,6 @@ import {
   type FunnelStorage,
 } from "../lib/validation/funnel";
 import {
-  WAITLIST_STORAGE_KEY,
   clearWaitlistLeads,
   isValidEmail,
   normalizeEmail,

@@ -94,7 +94,14 @@ export function markStepComplete(itemType: "lesson" | "project", itemId: string,
 
 export function resetProgress(): void {
   const db = getDb();
-  db.exec("DELETE FROM step_progress; DELETE FROM quiz_attempts; DELETE FROM lesson_notes;");
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    db.exec("DELETE FROM step_progress; DELETE FROM quiz_attempts; DELETE FROM lesson_notes;");
+    db.exec("COMMIT;");
+  } catch (error) {
+    db.exec("ROLLBACK;");
+    throw error;
+  }
 }
 
 export function resetLearnerProgress(): void {

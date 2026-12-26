@@ -179,7 +179,7 @@ export function gradeExercise(SQL: SqlJsStatic, spec: GradeSpec): GradeOutcome {
             feedback:
               "Your SQL ran, but the task's verification query failed. That usually means a table, column, or row required by the task is missing.",
             learnerResult,
-            learnerRowCount: 0,
+            learnerRowCount: learnerResult.rows.length,
           };
         }
       }
@@ -201,8 +201,8 @@ export function gradeExercise(SQL: SqlJsStatic, spec: GradeSpec): GradeOutcome {
     const db = new SQL.Database();
     try {
       db.run(spec.setupSql);
-      execSql(db, spec.solutionSql);
-      expectedResult = spec.checkSql ? execSql(db, spec.checkSql) : execSql(db, spec.solutionSql);
+      const solutionResult = execSql(db, spec.solutionSql);
+      expectedResult = spec.checkSql ? execSql(db, spec.checkSql) : solutionResult;
     } catch (error) {
       throw new Error(`Reference solution failed: ${errorMessage(error)}`);
     } finally {
