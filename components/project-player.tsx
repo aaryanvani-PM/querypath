@@ -28,6 +28,7 @@ import { getStoryForProject } from "@/content/stories";
 import { Markdown } from "./markdown";
 import { ProgressBar } from "./progress-bar";
 import { useProgress } from "./progress-provider";
+import { CaseSolvedCard } from "./story/case-solved-card";
 import { StoryStage } from "./story/story-stage";
 import { Workbench, type SchemaFocusRequest } from "./workbench";
 
@@ -443,6 +444,17 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
                   </div>
                 )}
               </div>
+              {allDone ? (
+                <CaseSolvedCard
+                  projectTitle={project.title}
+                  unitNumber={unit.number}
+                  unitTitle={unit.title}
+                  taskCount={totalTasks}
+                  skills={project.skills}
+                  roleLabel={story?.roleLabel}
+                  isCapstone={project.isCapstone}
+                />
+              ) : null}
             </article>
           )}
         </div>

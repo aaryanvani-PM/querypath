@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getLessonById, getProjectById, getQuizBySlug, outline } from "@/content";
 import { buildProgressSnapshot, type ProgressSnapshot } from "./progress";
+import { parseProgressImportPayload } from "./progress-import";
 import {
   buildProgressExportPayload,
   rawProgressFromRecords,
@@ -16,6 +17,7 @@ import { gradeQuizAnswers, type QuizAttemptOutcome } from "./quiz";
  * logic applies in both hosting modes.
  */
 export const BROWSER_STORAGE_KEY = "querypath:data:v1";
+export const BROWSER_CORRUPT_BACKUP_KEY = "querypath:data:v1:corrupt-backup";
 export const NOTE_MAX_LENGTH = 10_000;
 
 const stepSchema = z.object({
@@ -68,7 +70,12 @@ function readData(): BrowserData {
     const parsed = dataSchema.safeParse(JSON.parse(raw));
     if (parsed.success) return parsed.data;
   } catch {
-    // Fall through to a fresh record below.
+    // Fall through and preserve a backup copy before starting fresh.
+  }
+  try {
+    storage().setItem(BROWSER_CORRUPT_BACKUP_KEY, raw);
+  } catch {
+    // Ignore quota errors while saving backup.
   }
   return emptyData();
 }
@@ -192,4 +199,30 @@ export function getBrowserProgressExport(): Record<string, unknown> {
   const data = readData();
   const raw = rawProgressFromRecords(data.steps, data.quizAttempts);
   return buildProgressExportPayload(raw, data.notes);
+}
+
+export function importBrowserProgress(payload: unknown): {
+  snapshot: ProgressSnapshot;
+  skippedCount: number;
+} {
+  const validated = parseProgressImportPayload(payload);
+  const current = readData();
+  const existingKeys = new Set(current.steps.map((s) => `${s.itemType}:${s.itemId}:${s.stepId}`));
+  for (const step of validated.steps) {
+    const key = `${step.itemType}:${step.itemId}:${step.stepId}`;
+    if (!existingKeys.has(key)) {
+      current.steps.push(step);
+      existingKeys.add(key);
+    }
+  }
+  for (const attempt of validated.quizAttempts) {
+    current.quizAttempts.push(attempt);
+  }
+  for (const note of validated.notes) {
+    const idx = current.notes.findIndex((n) => n.lessonId === note.lessonId);
+    if (idx >= 0) current.notes[idx] = note;
+    else current.notes.push(note);
+  }
+  writeData(current);
+  return { snapshot: snapshotOf(current), skippedCount: validated.skippedCount };
 }

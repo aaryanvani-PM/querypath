@@ -165,3 +165,27 @@ export async function downloadProgressExport(): Promise<void> {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
+
+export async function importProgressData(payload: unknown): Promise<{
+  snapshot: ProgressSnapshot;
+  skippedCount: number;
+}> {
+  if (IS_STATIC_MODE) {
+    return (await browserStore()).importBrowserProgress(payload);
+  }
+  let response: Response;
+  try {
+    response = await fetch(withBasePath("/api/progress/import"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error("Progress could not be imported.");
+  }
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(data?.error ?? "Progress could not be imported.");
+  }
+  return (await response.json()) as { snapshot: ProgressSnapshot; skippedCount: number };
+}

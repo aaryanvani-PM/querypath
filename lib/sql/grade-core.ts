@@ -2,6 +2,7 @@ import type { Database, SqlJsStatic } from "sql.js";
 import { quoteSqlIdentifier } from "./quote";
 import type {
   ColumnInfo,
+  FirstMismatch,
   GradeOutcome,
   GradeSpec,
   QueryResult,
@@ -80,11 +81,60 @@ function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
+function cellsEqual(a: SqlValue, b: SqlValue, tolerance: number): boolean {
+  if (a === null || b === null) return a === b;
+  if (typeof a === "number" && typeof b === "number") {
+    if (Number.isNaN(a) && Number.isNaN(b)) return true;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+    return Math.abs(a - b) <= tolerance;
+  }
+  if (typeof a === "string" && typeof b === "string") return a === b;
+  if (a instanceof Uint8Array && b instanceof Uint8Array) {
+    if (a.length !== b.length) return false;
+    return a.every((byte, idx) => byte === b[idx]);
+  }
+  return false;
+}
+
+function rowsEqual(a: SqlValue[], b: SqlValue[], tolerance: number): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (!cellsEqual(a[i], b[i], tolerance)) return false;
+  }
+  return true;
+}
+
+function findFirstCellMismatch(
+  learnerRow: SqlValue[],
+  expectedRow: SqlValue[],
+  expectedColumns: string[],
+  rowIndex: number,
+  tolerance: number,
+): FirstMismatch | undefined {
+  for (let col = 0; col < expectedRow.length; col += 1) {
+    if (!cellsEqual(learnerRow[col] ?? null, expectedRow[col] ?? null, tolerance)) {
+      return {
+        rowIndex: rowIndex + 1,
+        columnName: expectedColumns[col] ?? `col_${col + 1}`,
+        actual: learnerRow[col] ?? null,
+        expected: expectedRow[col] ?? null,
+      };
+    }
+  }
+  return undefined;
+}
+
+function sortRowsWithRaw(rows: SqlValue[][], tolerance: number): { raw: SqlValue[]; key: string[] }[] {
+  return rows
+    .map((raw) => ({ raw, key: raw.map((cell) => canonicalCell(cell, tolerance)) }))
+    .sort((a, b) => compareCanonicalRows(a.key, b.key));
+}
+
 export function compareResults(
   learner: QueryResult,
   expected: QueryResult,
   options: { orderMatters?: boolean; compareColumns?: boolean; numericTolerance?: number } = {},
-): { passed: boolean; feedback: string } {
+): { passed: boolean; feedback: string; firstMismatch?: FirstMismatch } {
   const tolerance = options.numericTolerance ?? 1e-6;
 
   if (learner.columns.length !== expected.columns.length) {
@@ -94,38 +144,71 @@ export function compareResults(
     };
   }
 
-  const learnerRows = learner.rows.map((row) => row.map((cell) => canonicalCell(cell, tolerance)));
-  const expectedRows = expected.rows.map((row) => row.map((cell) => canonicalCell(cell, tolerance)));
-
-  if (learnerRows.length !== expectedRows.length) {
+  if (learner.rows.length !== expected.rows.length) {
     return {
       passed: false,
-      feedback: `Your query ran, but returned ${plural(learnerRows.length, "row")}. This task expects ${plural(expectedRows.length, "row")}. Revisit your filters, joins, or grouping.`,
+      feedback: `Your query ran, but returned ${plural(learner.rows.length, "row")}. This task expects ${plural(expected.rows.length, "row")}. Revisit your filters, joins, or grouping.`,
     };
   }
 
-  const orderedLearner = options.orderMatters
-    ? learnerRows
-    : [...learnerRows].sort(compareCanonicalRows);
-  const orderedExpected = options.orderMatters
-    ? expectedRows
-    : [...expectedRows].sort(compareCanonicalRows);
+  let firstMismatchIndex = -1;
+  let firstMismatch: FirstMismatch | undefined;
 
-  let firstMismatch = -1;
-  for (let index = 0; index < orderedLearner.length; index += 1) {
-    if (compareCanonicalRows(orderedLearner[index], orderedExpected[index]) !== 0) {
-      firstMismatch = index;
-      break;
+  if (options.orderMatters) {
+    for (let index = 0; index < learner.rows.length; index += 1) {
+      if (!rowsEqual(learner.rows[index], expected.rows[index], tolerance)) {
+        firstMismatchIndex = index;
+        firstMismatch = findFirstCellMismatch(
+          learner.rows[index],
+          expected.rows[index],
+          expected.columns,
+          index,
+          tolerance,
+        );
+        break;
+      }
+    }
+  } else {
+    // Pairwise tolerance matching: greedy bipartite match on sorted rows first,
+    // so boundary floats like 1.0000004 vs 1.0000006 pass within tolerance.
+    const sortedLearner = sortRowsWithRaw(learner.rows, tolerance);
+    const sortedExpected = sortRowsWithRaw(expected.rows, tolerance);
+    const matchedExpected = new Array<boolean>(sortedExpected.length).fill(false);
+
+    for (let i = 0; i < sortedLearner.length; i += 1) {
+      let found = false;
+      for (let j = 0; j < sortedExpected.length; j += 1) {
+        if (matchedExpected[j]) continue;
+        if (rowsEqual(sortedLearner[i].raw, sortedExpected[j].raw, tolerance)) {
+          matchedExpected[j] = true;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        firstMismatchIndex = i;
+        const fallbackIdx = matchedExpected.findIndex((m) => !m);
+        const expRow = sortedExpected[fallbackIdx >= 0 ? fallbackIdx : i]?.raw ?? [];
+        firstMismatch = findFirstCellMismatch(
+          sortedLearner[i].raw,
+          expRow,
+          expected.columns,
+          i,
+          tolerance,
+        );
+        break;
+      }
     }
   }
 
-  if (firstMismatch !== -1) {
+  if (firstMismatchIndex !== -1) {
     const orderHint = options.orderMatters
       ? " Row order matters for this task, so double-check your ORDER BY clause."
       : "";
     return {
       passed: false,
       feedback: `Your query returned the right number of rows, but the values don't match yet. Compare your columns, filters, calculations, and joins one at a time.${orderHint}`,
+      firstMismatch,
     };
   }
 
@@ -220,6 +303,7 @@ export function gradeExercise(SQL: SqlJsStatic, spec: GradeSpec): GradeOutcome {
   return {
     passed: comparison.passed,
     feedback: comparison.feedback,
+    firstMismatch: comparison.firstMismatch,
     learnerResult,
     learnerRowCount: learnerResult.rows.length,
     expectedRowCount: expectedResult.rows.length,

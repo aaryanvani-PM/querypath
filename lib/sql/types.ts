@@ -39,11 +39,20 @@ export type GradeSpec = {
   numericTolerance?: number;
 };
 
+export type FirstMismatch = {
+  /** 1-based row index where the first value mismatch occurred. */
+  rowIndex: number;
+  columnName: string;
+  actual: SqlValue;
+  expected: SqlValue;
+};
+
 export type GradeOutcome = {
   passed: boolean;
   error?: string;
   errorStage?: "learner" | "solution";
   feedback: string;
+  firstMismatch?: FirstMismatch;
   learnerResult?: QueryResult;
   learnerRowCount?: number;
   expectedRowCount?: number;

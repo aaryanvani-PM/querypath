@@ -6,6 +6,7 @@ import {
   type QuizBest,
   type RawProgress,
 } from "../progress";
+import { parseProgressImportPayload } from "../progress-import";
 import {
   buildProgressExportPayload,
   rawProgressFromRecords,
@@ -174,6 +175,55 @@ export function saveQuizAttempt(input: {
 
 export function getProgressExport(): ReturnType<typeof exportProgress> {
   return exportProgress();
+}
+
+export function importProgress(payload: unknown): {
+  snapshot: ProgressSnapshot;
+  skippedCount: number;
+} {
+  const validated = parseProgressImportPayload(payload);
+  const db = getDb();
+  const insertStep = db.prepare(
+    `INSERT INTO step_progress (item_type, item_id, step_id, completed_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(item_type, item_id, step_id) DO NOTHING`,
+  );
+  const insertAttempt = db.prepare(
+    `INSERT INTO quiz_attempts (quiz_id, score, total, percent, passed, answers_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const upsertNote = db.prepare(
+    `INSERT INTO lesson_notes (lesson_id, body, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(lesson_id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at`,
+  );
+
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    for (const step of validated.steps) {
+      insertStep.run(step.itemType, step.itemId, step.stepId, step.completedAt);
+    }
+    for (const attempt of validated.quizAttempts) {
+      insertAttempt.run(
+        attempt.quizId,
+        attempt.score,
+        attempt.total,
+        attempt.percent,
+        attempt.passed ? 1 : 0,
+        JSON.stringify(attempt.answers),
+        attempt.createdAt,
+      );
+    }
+    for (const note of validated.notes) {
+      upsertNote.run(note.lessonId, note.body, note.updatedAt);
+    }
+    db.exec("COMMIT;");
+  } catch (error) {
+    db.exec("ROLLBACK;");
+    throw error;
+  }
+
+  return { snapshot: getProgressSnapshot(), skippedCount: validated.skippedCount };
 }
 
 export type { QuizBest };

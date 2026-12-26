@@ -654,6 +654,35 @@ export function Workbench({
                         <p className="mt-1.5 text-sm leading-relaxed text-forest-900">
                           {outcome.feedback}
                         </p>
+                        {outcome.firstMismatch ? (
+                          <div
+                            className="mt-3 rounded-xl border border-coral-500/35 bg-white/80 px-3 py-2 text-xs text-forest-950"
+                            data-testid="row-diff-hint"
+                          >
+                            <p className="font-extrabold uppercase tracking-[0.1em] text-[#7d2c19]">
+                              First difference · Row {outcome.firstMismatch.rowIndex} ·{" "}
+                              <code className="font-mono normal-case">{outcome.firstMismatch.columnName}</code>
+                            </p>
+                            <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11.5px]">
+                              <span>
+                                <strong className="font-sans font-bold text-forest-700">Yours:</strong>{" "}
+                                {outcome.firstMismatch.actual === null
+                                  ? "NULL"
+                                  : outcome.firstMismatch.actual instanceof Uint8Array
+                                    ? "<BLOB>"
+                                    : String(outcome.firstMismatch.actual)}
+                              </span>
+                              <span>
+                                <strong className="font-sans font-bold text-forest-700">Expected:</strong>{" "}
+                                {outcome.firstMismatch.expected === null
+                                  ? "NULL"
+                                  : outcome.firstMismatch.expected instanceof Uint8Array
+                                    ? "<BLOB>"
+                                    : String(outcome.firstMismatch.expected)}
+                              </span>
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </div>
