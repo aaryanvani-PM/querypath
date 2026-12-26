@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/cn";
+import { rehypeSafeHtml } from "@/lib/markdown-sanitize";
 import { ScrollableTable } from "./scrollable-table";
 
 type MarkdownProps = {
@@ -17,7 +18,7 @@ export function Markdown({ children, className, compact = false }: MarkdownProps
     <div className={cn("prose-querypath", compact && "prose-compact", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        rehypePlugins={[rehypeRaw, rehypeSafeHtml]}
         components={{
           a: ({ href, children: linkChildren, ...props }: ComponentPropsWithoutRef<"a">) => {
             const external = Boolean(href && /^https?:\/\//.test(href));
@@ -58,7 +59,7 @@ export function InlineMarkdown({ children, className }: InlineMarkdownProps) {
     <span className={cn("qp-inline", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        rehypePlugins={[rehypeRaw, rehypeSafeHtml]}
         components={{
           p: ({ children: inlineChildren }) => <>{inlineChildren}</>,
         }}

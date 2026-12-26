@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -31,14 +31,27 @@ import {
 import { ProgressBar } from "./progress-bar";
 import { useProgress } from "./progress-provider";
 import { ExportProgressButton } from "./export-progress-button";
+import { ImportProgressButton } from "./import-progress-button";
 import { UnitIconView } from "./unit-icon";
 import { IS_STATIC_MODE } from "@/lib/site";
+
+type StudyTrack = "all" | "foundations" | "data-analyst" | "product-analyst" | "pm-strategy";
+
+const STUDY_TRACKS: { id: StudyTrack; label: string; unitNumbers: number[]; hint: string }[] = [
+  { id: "all", label: "All 9 units", unitNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9], hint: "Full mastery path from SELECT to capstone." },
+  { id: "foundations", label: "SQL Foundations", unitNumbers: [1, 2, 3, 4], hint: "Schema basics, filtering, GROUP BY, and JOINs." },
+  { id: "data-analyst", label: "Data Analyst", unitNumbers: [2, 3, 4, 6, 7, 8], hint: "Real reporting, local SQLite audits, CTEs, and windows." },
+  { id: "product-analyst", label: "Product Analyst", unitNumbers: [3, 4, 5, 7, 8, 9], hint: "Funnels, cohorts, retention, A/B tests, and AI query review." },
+  { id: "pm-strategy", label: "PM / Strategy", unitNumbers: [2, 3, 5, 7, 9], hint: "Read metrics fast, catch bad AI SQL, and ship experiment calls." },
+];
 
 const FIRST_LESSON_FALLBACK = { href: "/units/getting-started-with-sql", label: "Start the path", title: "Unit 1 · Getting Started with SQL" };
 
 export function HomeDashboard({ outline }: { outline: CourseOutline }) {
-  const { snapshot, loading, resetProgress } = useProgress();
+  const { snapshot, loading, refresh, resetProgress } = useProgress();
   const { totals } = outline;
+  const [activeTrack, setActiveTrack] = useState<StudyTrack>("all");
+  const currentTrack = STUDY_TRACKS.find((t) => t.id === activeTrack) ?? STUDY_TRACKS[0];
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -49,12 +62,12 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
     if (confirmingReset) confirmResetRef.current?.focus();
   }, [confirmingReset]);
 
-  const cancelReset = useCallback(() => {
+  const cancelReset = () => {
     if (resetting) return;
     setConfirmingReset(false);
     setResetError(null);
     window.requestAnimationFrame(() => resetTriggerRef.current?.focus());
-  }, [resetting]);
+  };
 
   const handleReset = async () => {
     setResetting(true);
@@ -259,10 +272,47 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
           </p>
         </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {outline.units.map((unit) => (
-            <UnitCard key={unit.id} unit={unit} progress={snapshot?.units[unit.id]} />
-          ))}
+        <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filter units by role track">
+          {STUDY_TRACKS.map((track) => {
+            const selected = activeTrack === track.id;
+            return (
+              <button
+                key={track.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setActiveTrack(track.id)}
+                className={cn(
+                  "inline-flex min-h-9 items-center rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700",
+                  selected
+                    ? "border-forest-900 bg-forest-900 text-lime-300 shadow-card"
+                    : "border-forest-900/15 bg-white/80 text-forest-800 hover:border-forest-900/35",
+                )}
+              >
+                {track.label}
+              </button>
+            );
+          })}
+          <span className="ml-1 text-xs font-semibold text-forest-700/85">
+            {currentTrack.hint}
+          </span>
+        </div>
+
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {outline.units.map((unit) => {
+            const inTrack = currentTrack.unitNumbers.includes(unit.number);
+            return (
+              <div
+                key={unit.id}
+                className={cn(
+                  "transition-opacity duration-200",
+                  !inTrack && "opacity-40 hover:opacity-90",
+                )}
+                data-in-track={inTrack ? "true" : "false"}
+              >
+                <UnitCard unit={unit} progress={snapshot?.units[unit.id]} />
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -309,6 +359,7 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export JSON
           </ExportProgressButton>
+          <ImportProgressButton onImported={async () => { await refresh(); }} />
           {confirmingReset ? (
             <div
               role="alertdialog"
