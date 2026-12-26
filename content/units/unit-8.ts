@@ -467,6 +467,160 @@ Sort by <code>channel</code> A–Z. Aggregate to one row per channel per day fir
       "Correct. DENSE_RANK gives tied salaries the same rank and leaves no gap, so rank 2 is always the second-highest distinct salary. ROW_NUMBER might return the tied top salary again, RANK can skip rank 2 when the top salary is tied, and NTILE splits rows into halves rather than ranking values.",
       "Which function gives ties the same rank and never skips the next rank number?",
     ),
+    readStep(
+      "r3",
+      "Advanced interview toolkit: frames, streaks, spines, medians & performance",
+      `
+Six high-frequency Product Analyst, Data Analyst, and PM screen patterns round out your SQL toolkit:
+
+### 1. Window frame clauses (\`ROWS BETWEEN\`) and \`LAST_VALUE\`
+By default, \`SUM(x) OVER (ORDER BY dt)\` uses \`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\`. For exact rolling windows (such as 3-order or 7-day rolling averages), declare \`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\`. And remember the classic \`LAST_VALUE\` trap: without \`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\`, \`LAST_VALUE\` stops at the current row!
+
+### 2. Streaks (gaps & islands)
+To find consecutive active days per user, subtract \`ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY active_date)\` from \`julianday(active_date)\`. Consecutive days produce the **exact same constant** (the "island" ID), so \`GROUP BY user_id, island\` gives every streak's length and start/end dates.
+
+### 3. Date spines with \`WITH RECURSIVE\`
+Regular \`GROUP BY\` silently drops days or months with zero orders. Build a calendar CTE with \`WITH RECURSIVE\` and \`LEFT JOIN\` your aggregated metrics to guarantee every period appears with \`COALESCE(..., 0)\`.
+
+### 4. Medians, percentiles, LTV & stickiness
+- **Median:** In SQLite, rank rows with \`ROW_NUMBER()\` and average the middle 1 or 2 rows (\`rn IN ((cnt + 1) / 2, (cnt + 2) / 2)\`). In PostgreSQL/BigQuery, use \`PERCENTILE_CONT(0.5)\`.
+- **LTV & Payback:** Cumulative cohort revenue per customer divided by CAC.
+- **Stickiness:** \`DAU / MAU\` — beware comparing mixed-age cohorts (Simpson's Paradox / mix shift).
+
+### 5. Query performance & indexing (\`CREATE INDEX\`)
+When asked *"how would you speed up this query?"*: add targeted indexes on join/filter keys (\`CREATE INDEX idx_orders_date ON orders(order_date)\`), keep \`WHERE\` filters **sargable** (prefer \`order_date >= '2025-03-01' AND order_date < '2025-04-01'\` over \`substr(order_date, 1, 7) = '2025-03'\`), and pre-aggregate before joining large fact tables. Inspect the plan with \`EXPLAIN QUERY PLAN\`.
+`,
+    ),
+    sqlStep(
+      "s3",
+      "Running total & 3-order rolling average",
+      `
+For all **completed** orders, compute each order's total (\`quantity * unit_price\`), then add:
+
+- \`running_total\` — cumulative completed revenue ordered by \`order_date, order_id\`, rounded to 2 decimals
+- \`rolling_3_avg\` — rolling average of the current order and the 2 preceding completed orders (\`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\`), rounded to 2 decimals
+
+Return \`order_id\`, \`order_date\`, \`order_total\`, \`running_total\`, and \`rolling_3_avg\`, sorted by \`order_date, order_id\`.
+`,
+      {
+        setup: SHOP_SETUP,
+        starter:
+          "WITH totals AS (\n  SELECT o.order_id, o.order_date, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS order_total\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.order_id, o.order_date\n)\nSELECT order_id, order_date, order_total,\n  ROUND(SUM(order_total) OVER (ORDER BY order_date, order_id), 2) AS running_total,\n  ROUND(AVG(order_total) OVER (ORDER BY order_date, order_id ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), 2) AS rolling_3_avg\nFROM totals\nORDER BY order_date, order_id;",
+        solution:
+          "WITH totals AS (\n  SELECT o.order_id, o.order_date, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS order_total\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.order_id, o.order_date\n)\nSELECT order_id, order_date, order_total,\n  ROUND(SUM(order_total) OVER (ORDER BY order_date, order_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS running_total,\n  ROUND(AVG(order_total) OVER (ORDER BY order_date, order_id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS rolling_3_avg\nFROM totals\nORDER BY order_date, order_id;",
+        compareColumns: true,
+        orderMatters: true,
+        hints: [
+          "The starter uses 1 PRECEDING (a 2-order window). Change it to 2 PRECEDING for a 3-order rolling window.",
+          "Explicitly specify ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW on running_total to make tie behavior unambiguous.",
+        ],
+        explanation:
+          "All 15 completed orders accumulate from $128.00 up to $1,728.00, and the final 3-order rolling average (orders 1016, 1017, 1018) is $133.33.",
+      },
+    ),
+    sqlStep(
+      "s4",
+      "Median completed order total",
+      `
+Compute the **median** order total across all completed orders (one row per order) as a single column named \`median_order_total\`, rounded to 2 decimals.
+
+In SQLite (which has no built-in \`MEDIAN\`), rank orders with \`ROW_NUMBER()\` and \`COUNT(*) OVER ()\`, then average the middle row(s). *(In PostgreSQL you'd use \`PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY order_total)\`.)*
+`,
+      {
+        setup: SHOP_SETUP,
+        starter:
+          "WITH totals AS (\n  SELECT o.order_id, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS order_total\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.order_id\n)\nSELECT ROUND(AVG(order_total), 2) AS median_order_total\nFROM totals;",
+        solution:
+          "WITH totals AS (\n  SELECT o.order_id, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS order_total\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.order_id\n), ranked AS (\n  SELECT order_total,\n    ROW_NUMBER() OVER (ORDER BY order_total) AS rn,\n    COUNT(*) OVER () AS cnt\n  FROM totals\n)\nSELECT ROUND(AVG(order_total), 2) AS median_order_total\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);",
+        compareColumns: true,
+        orderMatters: false,
+        hints: [
+          "The starter returns the mean, not the median.",
+          "Add a ranked CTE with ROW_NUMBER() OVER (ORDER BY order_total) AS rn and COUNT(*) OVER () AS cnt, then filter WHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2).",
+        ],
+        explanation:
+          "The 15 completed orders have a median total of $120.00 (order 1018). The (cnt + 1) / 2 and (cnt + 2) / 2 integer-division trick works for both odd and even row counts.",
+      },
+    ),
+    sqlStep(
+      "s5",
+      "Zero-fill monthly date spine (WITH RECURSIVE)",
+      `
+Build a complete monthly calendar from **\`2025-01\` through \`2025-06\`** using \`WITH RECURSIVE\`, then \`LEFT JOIN\` completed orders so months with **zero** orders appear with \`0\` instead of vanishing.
+
+Return \`month\` and \`completed_orders\`, sorted chronologically.
+`,
+      {
+        setup: SHOP_SETUP,
+        starter:
+          "SELECT substr(o.order_date, 1, 7) AS month, COUNT(*) AS completed_orders\nFROM orders o\nWHERE o.status = 'completed'\nGROUP BY substr(o.order_date, 1, 7)\nORDER BY month;",
+        solution:
+          "WITH RECURSIVE months(m) AS (\n  SELECT '2025-01'\n  UNION ALL\n  SELECT strftime('%Y-%m', m || '-01', '+1 month') FROM months WHERE m < '2025-06'\n), monthly AS (\n  SELECT substr(o.order_date, 1, 7) AS month, COUNT(*) AS completed_orders\n  FROM orders o\n  WHERE o.status = 'completed'\n  GROUP BY substr(o.order_date, 1, 7)\n)\nSELECT months.m AS month, COALESCE(monthly.completed_orders, 0) AS completed_orders\nFROM months\nLEFT JOIN monthly ON monthly.month = months.m\nORDER BY months.m;",
+        compareColumns: true,
+        orderMatters: true,
+        hints: [
+          "The starter only returns 2025-03, 2025-04, and 2025-05 — silent gaps drop Jan, Feb, and Jun.",
+          "Generate 2025-01..2025-06 in a WITH RECURSIVE CTE, LEFT JOIN your monthly counts, and wrap the count with COALESCE(..., 0).",
+        ],
+        explanation:
+          "All 6 months appear: 2025-01 (0), 2025-02 (0), 2025-03 (4), 2025-04 (5), 2025-05 (6), and 2025-06 (0). Date spines prevent dashboards and executive charts from hiding quiet months.",
+      },
+    ),
+    sqlStep(
+      "s6",
+      "Days between repeat orders (LEAD)",
+      `
+For every **completed** order that has a *following* completed order from the same customer, calculate how many days elapsed until the next order.
+
+Return \`customer_id\`, \`order_id\`, \`order_date\`, \`next_order_date\`, and \`days_to_next\` (as an integer), sorted by \`days_to_next\` ascending, then \`customer_id\`, then \`order_date\`.
+`,
+      {
+        setup: SHOP_SETUP,
+        starter:
+          "WITH seq AS (\n  SELECT customer_id, order_id, order_date,\n    LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date, order_id) AS next_order_date\n  FROM orders\n  WHERE status = 'completed'\n)\nSELECT customer_id, order_id, order_date, next_order_date,\n  CAST(julianday(next_order_date) - julianday(order_date) AS INTEGER) AS days_to_next\nFROM seq\nWHERE next_order_date IS NOT NULL\nORDER BY days_to_next ASC, customer_id ASC, order_date ASC;",
+        solution:
+          "WITH seq AS (\n  SELECT customer_id, order_id, order_date,\n    LEAD(order_date) OVER (PARTITION BY customer_id ORDER BY order_date, order_id) AS next_order_date\n  FROM orders\n  WHERE status = 'completed'\n)\nSELECT customer_id, order_id, order_date, next_order_date,\n  CAST(julianday(next_order_date) - julianday(order_date) AS INTEGER) AS days_to_next\nFROM seq\nWHERE next_order_date IS NOT NULL\nORDER BY days_to_next ASC, customer_id ASC, order_date ASC;",
+        compareColumns: true,
+        orderMatters: true,
+        hints: [
+          "The starter uses LAG() (previous order), which produces negative day differences.",
+          "Switch LAG(order_date) to LEAD(order_date) to look forward to the next completed order.",
+        ],
+        explanation:
+          "Seven repeat-order pairs exist. Customers 1 and 9 tie for the fastest turnaround at 29 days. LEAD() powers inter-purchase timing and inactivity sessionization in Product Analyst interviews.",
+      },
+    ),
+    sqlStep(
+      "s7",
+      "Consecutive active-day streaks (Gaps & Islands)",
+      `
+Find every user's **longest streak of consecutive login days** (deduplicating multiple logins on the same day). Return \`user_id\` and \`max_streak\`, keeping only users whose longest streak is **at least 3 days**, sorted by \`max_streak\` descending, then \`user_id\` ascending.
+`,
+      {
+        setup: `
+CREATE TABLE user_logins (
+  user_id INTEGER NOT NULL,
+  login_date TEXT NOT NULL
+);
+INSERT INTO user_logins (user_id, login_date) VALUES
+  (1, '2025-05-01'), (1, '2025-05-02'), (1, '2025-05-03'), (1, '2025-05-03'), (1, '2025-05-06'), (1, '2025-05-07'),
+  (2, '2025-05-01'), (2, '2025-05-03'), (2, '2025-05-04'),
+  (3, '2025-05-02'), (3, '2025-05-03'), (3, '2025-05-04'), (3, '2025-05-05'), (3, '2025-05-08');
+`,
+        starter:
+          "SELECT user_id, COUNT(DISTINCT login_date) AS max_streak\nFROM user_logins\nGROUP BY user_id\nHAVING COUNT(DISTINCT login_date) >= 3\nORDER BY max_streak DESC, user_id ASC;",
+        solution:
+          "WITH daily AS (\n  SELECT DISTINCT user_id, login_date\n  FROM user_logins\n), islands AS (\n  SELECT user_id, login_date,\n    CAST(julianday(login_date) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) AS INTEGER) AS grp\n  FROM daily\n), streaks AS (\n  SELECT user_id, grp, COUNT(*) AS streak_len\n  FROM islands\n  GROUP BY user_id, grp\n)\nSELECT user_id, MAX(streak_len) AS max_streak\nFROM streaks\nGROUP BY user_id\nHAVING MAX(streak_len) >= 3\nORDER BY max_streak DESC, user_id ASC;",
+        compareColumns: true,
+        orderMatters: true,
+        hints: [
+          "The starter counts total distinct login days, ignoring gaps (so user 2 wrongly counts 3 days).",
+          "Deduplicate with SELECT DISTINCT user_id, login_date first, then compute julianday(login_date) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) as the island key.",
+        ],
+        explanation:
+          "User 3 leads with a 4-day streak (May 2–5), followed by user 1 with a 3-day streak (May 1–3; duplicate May 3 logins are deduplicated). User 2 has 3 total login days but only a 2-day max streak, so they drop out.",
+      },
+    ),
   ],
 };
 

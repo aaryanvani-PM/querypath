@@ -23,6 +23,7 @@ import type { GradeOutcome, QueryResult, RunResult } from "@/lib/sql/types";
 import { cn } from "@/lib/cn";
 import { handleTabKeyDown } from "@/lib/a11y";
 import { BTN_PRIMARY } from "@/lib/theme";
+import { DialectCheatSheetButton } from "./dialect-cheat-sheet";
 import { Markdown, InlineMarkdown } from "./markdown";
 import { useProgress } from "./progress-provider";
 import { QueryLens } from "./query-lens";
@@ -602,12 +603,15 @@ export function Workbench({
               Data
             </button>
           </div>
-          {activePanel === "output" && ranResult ? (
-            <p className="pr-1 text-[11px] font-bold text-forest-800/75 tabular-nums">
-              {ranResult.rowCount} {ranResult.rowCount === 1 ? "row" : "rows"} ·{" "}
-              {ranResult.executionMs} ms
-            </p>
-          ) : null}
+          <div className="flex items-center gap-2 pr-1">
+            {activePanel === "output" && ranResult ? (
+              <p className="text-[11px] font-bold text-forest-800/75 tabular-nums">
+                {ranResult.rowCount} {ranResult.rowCount === 1 ? "row" : "rows"} ·{" "}
+                {ranResult.executionMs} ms
+              </p>
+            ) : null}
+            <DialectCheatSheetButton className="border-forest-900/15 bg-white text-forest-900 hover:bg-cream-100" />
+          </div>
         </div>
 
         <div
