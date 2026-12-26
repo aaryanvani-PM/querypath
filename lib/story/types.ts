@@ -44,13 +44,25 @@ export type StoryCharacter = {
   role: string;
   tone: StoryTone;
   look: StoryLook;
+  /** Optional illustrated portrait image path (relative to public/). */
+  avatar?: string;
 };
+
+export type StoryCameraFocus = "wide" | "left" | "right" | "closeup";
 
 export type StoryLine = {
   /** A character id, "you" for the learner's role, or "narrator". */
   speaker: string;
   text: string;
   mood?: StoryMood;
+  /** Optional manga camera framing focusing the illustration on the speaker. */
+  camera?: StoryCameraFocus;
+  /** Optional per-line panel image override (relative to public/) for real multi-frame manga cuts. */
+  image?: string;
+  /** Optional pre-generated neural voice clip path (relative to public/) — replaces robotic SpeechSynthesis. */
+  audio?: string;
+  /** Optional short comic sound effect displayed inside the panel (e.g. "CLINK!"). */
+  sfx?: string;
 };
 
 /** Illustrated backdrops available to story scenes (see components/story/backdrops). */
@@ -75,6 +87,21 @@ export type StoryFactCheck = {
   includes?: string[];
 };
 
+export type StoryClarifyOption = {
+  label: string;
+  /** Marks the strongest stakeholder question or data assumption to check first. */
+  correct?: boolean;
+  /** In-character answer revealing why this assumption matters in the SQL query. */
+  reply: string;
+};
+
+export type StoryClarify = {
+  prompt: string;
+  /** Character id who answers your clarifying question. */
+  speaker: string;
+  options: StoryClarifyOption[];
+};
+
 export type StoryBackdrop = {
   id: StoryBackdropId;
   /** Description of the illustration for screen readers. */
@@ -86,6 +113,16 @@ export type StoryBeat = {
   id: string;
   title: string;
   backdrop: StoryBackdropId;
+  /** Optional bespoke illustrated scene image path (relative to public/). */
+  sceneImage?: string;
+  /** Optional alt description for `sceneImage`. */
+  sceneAlt?: string;
+  /** Optional interactive data-board visualization id matched to this beat. */
+  dataBoard?: string;
+  /** Optional stakeholder clarifying-question exercise teaching analyst judgment. */
+  clarify?: StoryClarify;
+  /** Optional 1-line PostgreSQL dialect note for interview buyers. */
+  postgresTip?: string;
   /** Character ids shown on stage (left to right, 1–2). */
   cast: string[];
   cue?: StoryCue;

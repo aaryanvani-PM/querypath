@@ -35,13 +35,17 @@ export function CafeStreetBackdrop({ label }: CafeStreetBackdropProps) {
       <circle cx="646" cy="82" r="66" fill="#fbe3a0" opacity="0.4" />
       <circle cx="646" cy="82" r="42" fill="#f8d377" />
       <g fill="#fdf4e3" opacity="0.82">
-        <ellipse cx="120" cy="70" rx="46" ry="16" />
-        <ellipse cx="156" cy="58" rx="32" ry="15" />
-        <ellipse cx="86" cy="62" rx="24" ry="12" />
-        <ellipse cx="520" cy="44" rx="36" ry="12" />
-        <ellipse cx="552" cy="36" rx="24" ry="10" />
+        <g className="story-cloud">
+          <ellipse cx="120" cy="70" rx="46" ry="16" />
+          <ellipse cx="156" cy="58" rx="32" ry="15" />
+          <ellipse cx="86" cy="62" rx="24" ry="12" />
+        </g>
+        <g className="story-cloud-slow">
+          <ellipse cx="520" cy="44" rx="36" ry="12" />
+          <ellipse cx="552" cy="36" rx="24" ry="10" />
+        </g>
       </g>
-      <g fill="none" stroke="#7c6a58" strokeWidth="2.5" strokeLinecap="round" opacity="0.55">
+      <g className="story-bird" fill="none" stroke="#7c6a58" strokeWidth="2.5" strokeLinecap="round" opacity="0.55">
         <path d="M420 82 q6 -6 12 0 q6 -6 12 0" />
         <path d="M470 104 q5 -5 10 0 q5 -5 10 0" />
       </g>
@@ -93,6 +97,7 @@ export function CafeStreetBackdrop({ label }: CafeStreetBackdropProps) {
         strokeWidth="2.5"
       />
       <path
+        className="story-steam"
         d="M311 154 q3 -5 0 -9 M318 154 q3 -5 0 -9"
         fill="none"
         stroke="#f4dc9c"

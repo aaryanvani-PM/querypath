@@ -172,6 +172,14 @@ describe("Harbor Cafés pilot content", () => {
     expect(beat("t3").expect).toEqual({ rowCount: 4 });
     expect(beat("t4").expect).toMatchObject({ rowCount: 4, includes: ["Nook & Cranny"] });
     expect(beat("t5").expect?.rowCount).toBe(5);
+
+    // Every task beat teaches stakeholder judgment and includes a Postgres dialect note.
+    for (const id of ["t1", "t2", "t3", "t4", "t5"]) {
+      const taskBeat = beat(id);
+      expect(taskBeat.clarify?.options.length, `${id} clarify options`).toBeGreaterThanOrEqual(2);
+      expect(taskBeat.clarify?.options.some((opt) => opt.correct), `${id} correct clarify`).toBe(true);
+      expect(taskBeat.postgresTip?.trim().length, `${id} postgresTip`).toBeGreaterThan(10);
+    }
   });
 
   it("switches on-stage characters to their reaction mood once a task is solved", () => {

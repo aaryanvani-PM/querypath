@@ -457,33 +457,65 @@
   animation: qp-pulse-soft 1.4s ease-in-out infinite;
 }
 
-/* ---------- Story scenes (animated cast + dialogue) ---------- */
+/* ---------- Story scenes (animated cast, backdrops + dialogue) ---------- */
+
+.story-slot {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 .story-character {
   transform-origin: bottom center;
   transition:
-    transform 0.35s ease,
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.35s ease,
     filter 0.35s ease;
 }
 
 .story-character[data-speaking="false"] {
-  opacity: 0.88;
-  filter: saturate(0.74) brightness(0.97);
-  transform: scale(0.95);
+  opacity: 0.82;
+  filter: saturate(0.72) brightness(0.95);
+  transform: scale(0.94);
 }
 
 .story-character[data-speaking="true"] {
-  transform: scale(1.03);
+  transform: scale(1.05) translateY(-2px);
+  filter: saturate(1.04) brightness(1.02);
 }
 
 .story-character .story-figure {
   transform-box: fill-box;
   transform-origin: 50% 100%;
+  animation: qp-story-breathe 4.4s ease-in-out infinite;
+}
+
+.story-slot:nth-child(2) .story-character .story-figure {
+  animation-delay: -1.8s;
 }
 
 .story-character[data-speaking="true"] .story-figure {
-  animation: qp-story-bob 1.5s ease-in-out infinite;
+  animation: qp-story-bob 1.15s ease-in-out infinite;
+}
+
+.story-character .story-head {
+  transform-box: fill-box;
+  transform-origin: 50% 82%;
+  transition: transform 0.35s ease;
+}
+
+.story-character[data-speaking="true"] .story-head {
+  animation: qp-story-head-talk 2.4s ease-in-out infinite;
+}
+
+.story-character[data-mood="thinking"] .story-head {
+  transform: rotate(-3deg);
+}
+
+.story-character[data-mood="curious"] .story-head {
+  transform: rotate(3.5deg);
+}
+
+.story-character[data-solved="true"] .story-figure {
+  animation: qp-story-cheer 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1, qp-story-breathe 4.4s ease-in-out 0.9s infinite;
 }
 
 .story-character .story-eye {
@@ -492,14 +524,112 @@
   animation: qp-story-blink 5.2s infinite;
 }
 
+.story-slot:nth-child(2) .story-character .story-eye {
+  animation-delay: -2.4s;
+}
+
 .story-character[data-speaking="true"] .story-mouth {
   transform-box: fill-box;
   transform-origin: center;
-  animation: qp-story-talk 0.42s ease-in-out infinite;
+  animation: qp-story-talk 0.34s ease-in-out infinite;
 }
 
 .story-line-enter {
-  animation: qp-story-line 0.28s ease-out both;
+  animation: qp-story-line 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.story-speaking-dot {
+  animation: qp-story-pulse 1.1s ease-in-out infinite;
+}
+
+.story-speech-tail {
+  transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.story-autoplay-bar {
+  transform-origin: left center;
+  animation-name: qp-story-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.story-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-story-sparkle 1.8s ease-in-out infinite;
+}
+
+.story-sparkle-delay {
+  animation-delay: 0.6s;
+}
+
+/* Ambient backdrop motion */
+.story-steam {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: qp-story-steam 3.6s ease-in-out infinite;
+}
+
+.story-steam-delay {
+  animation-delay: -1.7s;
+}
+
+.story-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-story-glow 3.8s ease-in-out infinite;
+}
+
+.story-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: qp-story-sway 5.2s ease-in-out infinite;
+}
+
+.story-cloud {
+  animation: qp-story-cloud 16s ease-in-out infinite;
+}
+
+.story-cloud-slow {
+  animation: qp-story-cloud 22s ease-in-out -7s infinite;
+}
+
+.story-bird {
+  animation: qp-story-bird 12s linear infinite;
+}
+
+.story-boat {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: qp-story-boat 5.4s ease-in-out infinite;
+}
+
+.story-boat-slow {
+  animation: qp-story-boat 7s ease-in-out -2.2s infinite;
+}
+
+.story-ripple {
+  animation: qp-story-ripple 4.5s ease-in-out infinite;
+}
+
+.story-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-story-twinkle 2.8s ease-in-out infinite;
+}
+
+.story-twinkle-alt {
+  animation-delay: -1.3s;
+}
+
+@keyframes qp-story-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.8px) scaleY(1.012);
+  }
 }
 
 @keyframes qp-story-bob {
@@ -508,7 +638,41 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-4.5px);
+  }
+}
+
+@keyframes qp-story-head-talk {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  25% {
+    transform: rotate(2.2deg) translateY(-1px);
+  }
+  55% {
+    transform: rotate(-1.6deg) translateY(0.5px);
+  }
+  80% {
+    transform: rotate(1deg) translateY(-0.5px);
+  }
+}
+
+@keyframes qp-story-cheer {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-10px) scale(1.05);
+  }
+  58% {
+    transform: translateY(0) scale(0.98);
+  }
+  78% {
+    transform: translateY(-4px) scale(1.02);
+  }
+  100% {
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -520,27 +684,27 @@
   }
   94%,
   97% {
-    transform: scaleY(0.12);
+    transform: scaleY(0.1);
   }
 }
 
 @keyframes qp-story-talk {
   0%,
   100% {
-    transform: scaleY(1);
+    transform: scaleY(0.92) scaleX(0.98);
   }
-  40% {
-    transform: scaleY(0.62);
+  35% {
+    transform: scaleY(0.58) scaleX(0.92);
   }
   70% {
-    transform: scaleY(1.1);
+    transform: scaleY(1.18) scaleX(1.05);
   }
 }
 
 @keyframes qp-story-line {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
@@ -548,12 +712,413 @@
   }
 }
 
+@keyframes qp-story-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes qp-story-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes qp-story-sparkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(12deg);
+  }
+}
+
+@keyframes qp-story-steam {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(4px) scaleY(0.9);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translateY(-9px) scaleY(1.08);
+  }
+}
+
+@keyframes qp-story-glow {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes qp-story-sway {
+  0%,
+  100% {
+    transform: rotate(-1.8deg);
+  }
+  50% {
+    transform: rotate(1.8deg);
+  }
+}
+
+@keyframes qp-story-cloud {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(22px);
+  }
+}
+
+@keyframes qp-story-bird {
+  0% {
+    transform: translateX(-24px) translateY(0);
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateX(18px) translateY(-6px);
+  }
+  100% {
+    transform: translateX(48px) translateY(0);
+    opacity: 0;
+  }
+}
+
+@keyframes qp-story-boat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.1deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1.1deg);
+  }
+}
+
+@keyframes qp-story-ripple {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translateX(8px);
+  }
+}
+
+@keyframes qp-story-twinkle {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+/* ---------- Editorial storyboard & interactive manga panel ---------- */
+
+.manga-cam {
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.manga-cam-wide {
+  transform: scale(1.03) translate3d(0, 0, 0);
+  animation: qp-manga-breathe 14s ease-in-out infinite alternate;
+}
+
+.manga-cam-left {
+  transform: scale(1.14) translate3d(5.2%, 2%, 0);
+}
+
+.manga-cam-right {
+  transform: scale(1.14) translate3d(-5.2%, 2%, 0);
+}
+
+.manga-cam-closeup {
+  transform: scale(1.18) translate3d(0, 2.5%, 0);
+}
+
+.manga-bubble-pop {
+  animation: qp-manga-bubble 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.manga-sfx-pop {
+  animation: qp-manga-sfx 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.manga-speed-flash {
+  background: radial-gradient(circle at center, transparent 58%, rgba(255, 248, 220, 0.38) 100%);
+  animation: qp-manga-flash 0.42s ease-out both;
+}
+
+.manga-sunbeam {
+  animation: qp-manga-beam 9s ease-in-out infinite alternate;
+}
+
+.manga-steam {
+  stroke-dasharray: 90;
+  animation: qp-manga-steam 3.6s ease-in-out infinite;
+}
+
+.manga-steam-delay {
+  animation-delay: -1.8s;
+}
+
+.manga-shimmer {
+  animation: qp-manga-shimmer 7s ease-in-out infinite alternate;
+}
+
+.manga-bokeh {
+  animation: qp-manga-bokeh 4.4s ease-in-out infinite alternate;
+}
+
+.manga-mote {
+  animation: qp-manga-mote 7s ease-in-out infinite;
+}
+
+.manga-confetti {
+  animation: qp-manga-confetti 2.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.manga-eq-bar {
+  animation: qp-manga-eq 0.75s ease-in-out infinite alternate;
+}
+
+.manga-eq-bar-2 {
+  animation-delay: -0.25s;
+}
+
+.manga-eq-bar-3 {
+  animation-delay: -0.5s;
+}
+
+.story-scene-enter {
+  animation: qp-story-scene-fade 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.story-stamp-in {
+  animation: qp-story-stamp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.story-avatar-active {
+  transform: scale(1.1) translateY(-2px);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 8px 18px rgba(8, 26, 18, 0.32);
+}
+
+@keyframes qp-manga-breathe {
+  from {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.065) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+@keyframes qp-manga-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes qp-manga-sfx {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-7deg);
+  }
+}
+
+@keyframes qp-manga-flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes qp-manga-beam {
+  from {
+    opacity: 0.35;
+    transform: translateX(-8%) rotate(12deg);
+  }
+  to {
+    opacity: 0.72;
+    transform: translateX(18%) rotate(12deg);
+  }
+}
+
+@keyframes qp-manga-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scaleY(0.9);
+  }
+  35% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scaleY(1.18);
+  }
+}
+
+@keyframes qp-manga-shimmer {
+  from {
+    opacity: 0.2;
+    transform: translateX(-20%);
+  }
+  to {
+    opacity: 0.65;
+    transform: translateX(20%);
+  }
+}
+
+@keyframes qp-manga-bokeh {
+  from {
+    opacity: 0.35;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 0.75;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes qp-manga-mote {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate3d(10px, -18px, 0);
+  }
+}
+
+@keyframes qp-manga-confetti {
+  0% {
+    opacity: 1;
+    transform: translateY(-10px) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(340px) rotate(320deg);
+  }
+}
+
+@keyframes qp-manga-eq {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes qp-story-scene-fade {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes qp-story-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .story-slot,
   .story-character,
   .story-character .story-figure,
+  .story-character .story-head,
   .story-character .story-eye,
   .story-character .story-mouth,
-  .story-line-enter {
+  .story-line-enter,
+  .story-speaking-dot,
+  .story-speech-tail,
+  .story-autoplay-bar,
+  .story-sparkle,
+  .story-steam,
+  .story-glow,
+  .story-sway,
+  .story-cloud,
+  .story-cloud-slow,
+  .story-bird,
+  .story-boat,
+  .story-boat-slow,
+  .story-ripple,
+  .story-twinkle,
+  .manga-cam,
+  .manga-cam-wide,
+  .manga-bubble-pop,
+  .manga-sfx-pop,
+  .manga-speed-flash,
+  .manga-sunbeam,
+  .manga-steam,
+  .manga-steam-delay,
+  .manga-shimmer,
+  .manga-bokeh,
+  .manga-mote,
+  .manga-confetti,
+  .manga-eq-bar,
+  .story-scene-enter,
+  .story-stamp-in,
+  .story-avatar-active {
     animation: none !important;
     transition: none !important;
   }

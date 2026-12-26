@@ -9,6 +9,7 @@
 | **Interview Pro — Monthly** | **$14.99/month** | Units 2–9, projects, quizzes, certificate, Interview Sprints, monthly mock sets. |
 | **Interview Pro — Annual** | **$99/year** | ≈ $8.25/month, save 45% vs monthly. |
 | **Founding annual** | **$79/year** | First 50 members; planned price lock while continuously subscribed. |
+| **Season 1 Story Pass (alt test)** | **$49–$59 one-time** | Test for beginners/PMs who resist recurring subscriptions for a finite SQL curriculum: all 9 units, voiced manga worlds, capstone, certificate. |
 
 - Currency: USD. No payment is connected in Phase 0; nothing is charged.
 - The paywall appears after finishing Unit 1 or attempting to open a locked unit.

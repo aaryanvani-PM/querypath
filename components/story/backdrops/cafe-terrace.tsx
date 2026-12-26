@@ -66,10 +66,14 @@ export function CafeTerraceBackdrop({ label }: StoryBackdropArtProps) {
       <circle cx="136" cy="104" r="88" fill="#fbe3a0" opacity="0.32" />
       <circle cx="136" cy="104" r="48" fill="#f8cf78" />
       <g fill="#fdf4e3" opacity="0.8">
-        <ellipse cx="356" cy="64" rx="48" ry="15" />
-        <ellipse cx="392" cy="54" rx="32" ry="13" />
-        <ellipse cx="588" cy="96" rx="40" ry="12" />
-        <ellipse cx="620" cy="88" rx="24" ry="10" />
+        <g className="story-cloud">
+          <ellipse cx="356" cy="64" rx="48" ry="15" />
+          <ellipse cx="392" cy="54" rx="32" ry="13" />
+        </g>
+        <g className="story-cloud-slow">
+          <ellipse cx="588" cy="96" rx="40" ry="12" />
+          <ellipse cx="620" cy="88" rx="24" ry="10" />
+        </g>
       </g>
 
       {/* Garden greenery behind the low wall */}
@@ -163,8 +167,11 @@ export function CafeTerraceBackdrop({ label }: StoryBackdropArtProps) {
         <path d="M-10 38 Q200 106 412 54" />
         <path d="M412 54 Q610 100 810 38" />
       </g>
-      {BULBS.map((bulb) => (
-        <g key={`${bulb.x}-${bulb.y}`}>
+      {BULBS.map((bulb, index) => (
+        <g
+          key={`${bulb.x}-${bulb.y}`}
+          className={index % 2 === 0 ? "story-twinkle" : "story-twinkle story-twinkle-alt"}
+        >
           <circle cx={bulb.x} cy={bulb.y + 8} r="15" fill="#fbe08c" opacity="0.24" />
           <rect x={bulb.x - 3} y={bulb.y - 5} width="6" height="6" rx="2" fill="#3a4a3f" />
           <circle cx={bulb.x} cy={bulb.y + 7} r="6" fill="#fbe08c" />
@@ -172,7 +179,7 @@ export function CafeTerraceBackdrop({ label }: StoryBackdropArtProps) {
       ))}
 
       {/* Hanging vines in the top-left corner */}
-      <g>
+      <g className="story-sway">
         <path
           d="M-4 12 Q46 76 26 140 Q16 182 34 214"
           fill="none"

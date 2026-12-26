@@ -84,17 +84,17 @@ export function CafeCounterBackdrop({ label }: StoryBackdropArtProps) {
 
       {/* Pendant lamps */}
       <path d="M404 0 V62 M622 0 V42" stroke="#3f3a32" strokeWidth="3" />
-      <circle cx="404" cy="112" r="58" fill="url(#counter-glow)" />
+      <circle className="story-glow" cx="404" cy="112" r="58" fill="url(#counter-glow)" />
       <path d="M374 94 Q404 52 434 94 Z" fill="#d9825c" />
       <path d="M374 94 H434" stroke="#b9654a" strokeWidth="6" strokeLinecap="round" />
       <circle cx="404" cy="102" r="8" fill="#f9dc8a" />
-      <circle cx="622" cy="84" r="42" fill="url(#counter-glow)" />
+      <circle className="story-glow" cx="622" cy="84" r="42" fill="url(#counter-glow)" />
       <path d="M600 70 Q622 40 644 70 Z" fill="#e9bd5e" />
       <path d="M600 70 H644" stroke="#c99b37" strokeWidth="5" strokeLinecap="round" />
       <circle cx="622" cy="76" r="6" fill="#f9dc8a" />
 
       {/* Hanging plant */}
-      <g>
+      <g className="story-sway">
         <path d="M322 24 V44" stroke="#7c6a58" strokeWidth="2.5" />
         <path d="M308 44 H336 L332 62 H312 Z" fill="#c57456" />
         <g fill="none" stroke="#5c8a6b" strokeWidth="3.5" strokeLinecap="round">
@@ -221,8 +221,8 @@ export function CafeCounterBackdrop({ label }: StoryBackdropArtProps) {
         <path d="M136 298 h7 a9 9 0 0 1 0 18 h-7" fill="none" stroke="#fdfbf5" strokeWidth="7" />
         <path d="M88 304 H136" stroke="#d9825c" strokeWidth="5" opacity="0.9" />
         <g fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.7">
-          <path d="M102 278 Q96 268 104 258 Q112 248 106 238" />
-          <path d="M120 278 Q114 268 122 258 Q130 248 124 238" />
+          <path className="story-steam" d="M102 278 Q96 268 104 258 Q112 248 106 238" />
+          <path className="story-steam story-steam-delay" d="M120 278 Q114 268 122 258 Q130 248 124 238" />
         </g>
       </g>
 

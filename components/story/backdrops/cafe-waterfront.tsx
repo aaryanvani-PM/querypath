@@ -54,12 +54,16 @@ export function CafeWaterfrontBackdrop({ label }: StoryBackdropArtProps) {
       <circle cx="662" cy="88" r="68" fill="#fbe3a0" opacity="0.4" />
       <circle cx="662" cy="88" r="44" fill="#f8d377" />
       <g fill="#fdf4e3" opacity="0.82">
-        <ellipse cx="330" cy="58" rx="46" ry="15" />
-        <ellipse cx="366" cy="48" rx="32" ry="13" />
-        <ellipse cx="558" cy="52" rx="38" ry="12" />
-        <ellipse cx="590" cy="44" rx="24" ry="10" />
+        <g className="story-cloud">
+          <ellipse cx="330" cy="58" rx="46" ry="15" />
+          <ellipse cx="366" cy="48" rx="32" ry="13" />
+        </g>
+        <g className="story-cloud-slow">
+          <ellipse cx="558" cy="52" rx="38" ry="12" />
+          <ellipse cx="590" cy="44" rx="24" ry="10" />
+        </g>
       </g>
-      <g fill="none" stroke="#7c6a58" strokeWidth="2.5" strokeLinecap="round" opacity="0.55">
+      <g className="story-bird" fill="none" stroke="#7c6a58" strokeWidth="2.5" strokeLinecap="round" opacity="0.55">
         <path d="M492 96 q7 -7 14 0 q7 -7 14 0" />
         <path d="M548 122 q5 -5 10 0 q5 -5 10 0" />
         <path d="M462 128 q4 -4 8 0 q4 -4 8 0" />
@@ -90,7 +94,7 @@ export function CafeWaterfrontBackdrop({ label }: StoryBackdropArtProps) {
       {/* Water */}
       <rect x="0" y="232" width="800" height="160" fill="url(#waterfront-water)" />
       <rect x="0" y="232" width="800" height="4" fill="#f8e5c0" opacity="0.6" />
-      <g fill="#fdf4e3">
+      <g className="story-ripple" fill="#fdf4e3">
         <rect x="486" y="256" width="42" height="4" rx="2" opacity="0.55" />
         <rect x="566" y="280" width="28" height="4" rx="2" opacity="0.5" />
         <rect x="654" y="262" width="46" height="4" rx="2" opacity="0.55" />
@@ -106,7 +110,7 @@ export function CafeWaterfrontBackdrop({ label }: StoryBackdropArtProps) {
       </g>
 
       {/* Small sailboat */}
-      <g>
+      <g className="story-boat-slow">
         <path d="M126 296 H186 L176 308 H136 Z" fill="#3e6a55" />
         <path d="M158 252 V296" stroke="#5b4632" strokeWidth="3.5" strokeLinecap="round" />
         <path d="M161 258 L161 290 L184 290 Z" fill="#fbf2df" />
@@ -115,7 +119,7 @@ export function CafeWaterfrontBackdrop({ label }: StoryBackdropArtProps) {
       </g>
 
       {/* Main sailboat */}
-      <g>
+      <g className="story-boat">
         <path d="M570 332 H690 L666 358 H594 Z" fill="#2f5942" />
         <path d="M582 338 H678" stroke="#f3e6cf" strokeWidth="4" opacity="0.65" />
         <path d="M630 230 V334" stroke="#5b4632" strokeWidth="4.5" strokeLinecap="round" />
@@ -244,7 +248,7 @@ export function CafeWaterfrontBackdrop({ label }: StoryBackdropArtProps) {
       </g>
 
       {/* Lamp post */}
-      <circle cx="500" cy="238" r="34" fill="url(#waterfront-glow)" />
+      <circle className="story-glow" cx="500" cy="238" r="34" fill="url(#waterfront-glow)" />
       <rect x="497" y="244" width="6" height="118" rx="3" fill="#2f473b" />
       <rect x="486" y="220" width="28" height="28" rx="6" fill="#f7d996" stroke="#2f473b" strokeWidth="4" />
       <path d="M482 220 L500 204 L518 220 Z" fill="#2f473b" />

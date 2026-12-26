@@ -3,6 +3,8 @@
  * passes while every starter fails. Run with: npm run validate:content
  * Use --partial while authoring to skip the final course-size checks.
  */
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { getSchema, gradeExercise, runQuery } from "../lib/sql/grade-core";
 import { getNodeSql } from "../lib/sql/node";
 import {
@@ -180,6 +182,14 @@ function validateStoryLines(
     }
     if (line.mood && !STORY_MOODS.includes(line.mood)) {
       fail(`${lineLabel}: unknown mood ${line.mood}`);
+    }
+    if (line.image) {
+      const imagePath = path.join(process.cwd(), "public", line.image.replace(/^\/+/, ""));
+      if (!existsSync(imagePath)) fail(`${lineLabel}: missing image asset ${line.image}`);
+    }
+    if (line.audio) {
+      const audioPath = path.join(process.cwd(), "public", line.audio.replace(/^\/+/, ""));
+      if (!existsSync(audioPath)) fail(`${lineLabel}: missing audio asset ${line.audio}`);
     }
     if (!STORY_SPECIAL_SPEAKERS.has(line.speaker)) {
       if (!castIds.has(line.speaker)) {
@@ -382,6 +392,10 @@ async function main() {
       if (!character.tone.strong.trim()) fail(`${cLabel}: missing tone.strong`);
       if (!character.tone.soft.trim()) fail(`${cLabel}: missing tone.soft`);
       if (!character.tone.ink.trim()) fail(`${cLabel}: missing tone.ink`);
+      if (character.avatar) {
+        const assetPath = path.join(process.cwd(), "public", character.avatar.replace(/^\/+/, ""));
+        if (!existsSync(assetPath)) fail(`${cLabel}: missing avatar asset ${character.avatar}`);
+      }
     }
 
     checkUnique(`${label} backdrop id`, world.backdrops.map((backdrop) => backdrop.id));
@@ -416,6 +430,11 @@ async function main() {
       if (!beat.title.trim()) fail(`${bLabel}: missing title`);
       if (!backdropIds.has(beat.backdrop)) {
         fail(`${bLabel}: backdrop ${beat.backdrop} is not declared by the world`);
+      }
+      if (beat.sceneImage) {
+        const assetPath = path.join(process.cwd(), "public", beat.sceneImage.replace(/^\/+/, ""));
+        if (!existsSync(assetPath)) fail(`${bLabel}: missing sceneImage asset ${beat.sceneImage}`);
+        if (!beat.sceneAlt?.trim()) fail(`${bLabel}: sceneImage requires sceneAlt text`);
       }
       if (beat.cast.length < 1 || beat.cast.length > 2) {
         fail(`${bLabel}: cast must list 1–2 characters (found ${beat.cast.length})`);
@@ -477,6 +496,22 @@ async function main() {
           } catch (error) {
             fail(`${bLabel}: expect check failed — ${error instanceof Error ? error.message : String(error)}`);
           }
+        }
+      }
+      if (beat.clarify) {
+        if (!beat.clarify.prompt.trim()) fail(`${bLabel}: clarify prompt is empty`);
+        if (!castIds.has(beat.clarify.speaker)) {
+          fail(`${bLabel}: clarify speaker ${beat.clarify.speaker} is not in world cast`);
+        }
+        if (beat.clarify.options.length < 2) {
+          fail(`${bLabel}: clarify needs at least 2 options`);
+        }
+        if (!beat.clarify.options.some((option) => option.correct)) {
+          fail(`${bLabel}: clarify needs at least one option marked correct`);
+        }
+        for (const [optIdx, option] of beat.clarify.options.entries()) {
+          if (!option.label.trim()) fail(`${bLabel}: clarify option[${optIdx}] label is empty`);
+          if (!option.reply.trim()) fail(`${bLabel}: clarify option[${optIdx}] reply is empty`);
         }
       }
       validateStoryLines(bLabel, beat.lines, "lines", castIds, onStage);

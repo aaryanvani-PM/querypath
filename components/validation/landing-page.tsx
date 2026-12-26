@@ -37,6 +37,7 @@ import {
   type BillingPeriod,
 } from "@/lib/validation/pricing";
 import { BillingToggle } from "./billing-toggle";
+import { StoryTeaser } from "./story-teaser";
 import { WaitlistForm } from "./waitlist-form";
 
 const FAQS: Array<{ question: string; answer: string }> = [
@@ -227,6 +228,10 @@ export function ValidationLanding({ outline }: { outline: CourseOutline }) {
       </section>
 
       {/* Free vs Pro */}
+      {/* Interactive voiced manga teaser right below the hero */}
+      <StoryTeaser />
+
+      {/* Free vs Pro offer */}
       <section className="mt-16" aria-labelledby="offer-heading">
         <p className={EYEBROW}>The offer</p>
         <h2

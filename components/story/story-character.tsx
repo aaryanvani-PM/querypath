@@ -5,6 +5,7 @@ type StoryCharacterProps = {
   character: StoryCharacter;
   speaking: boolean;
   mood?: StoryMood;
+  solved?: boolean;
   className?: string;
 };
 
@@ -80,11 +81,15 @@ export function StoryCharacter({
   character,
   speaking,
   mood = "neutral",
+  solved = false,
   className,
 }: StoryCharacterProps) {
   const { skin, hair, hairStyle, top, accent, details } = character.look;
   const has = (detail: (typeof details)[number]) => details.includes(detail);
   const brows = BROW_TRANSFORMS[mood];
+  const happyEyes = solved && mood === "happy";
+  const eyeShiftY = mood === "thinking" ? -1.4 : mood === "surprised" ? -0.8 : 0;
+  const eyeRadiusY = mood === "surprised" ? 7.2 : mood === "curious" ? 6.8 : 6.4;
 
   return (
     <svg
@@ -95,44 +100,21 @@ export function StoryCharacter({
       data-testid={`story-character-${character.id}`}
       data-speaking={speaking ? "true" : "false"}
       data-mood={mood}
+      data-solved={solved ? "true" : "false"}
     >
       <g className="story-figure">
-        {/* Hair behind the head */}
-        {hairStyle === "bun" ? (
-          <>
-            <ellipse cx="110" cy="94" rx="56" ry="57" fill={hair} />
-            <circle cx="158" cy="44" r="21" fill={hair} />
+        {/* Celebration sparkles when a task passes */}
+        {solved ? (
+          <g fill="#f4dc9c" stroke="#d4a02f" strokeWidth="1.2">
             <path
-              d="M144 56 Q154 50 164 60"
-              fill="none"
-              stroke={accent}
-              strokeWidth="5"
-              strokeLinecap="round"
+              className="story-sparkle"
+              d="M42 52 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z"
             />
-          </>
-        ) : null}
-        {hairStyle === "curls" ? (
-          <g fill={hair}>
-            <circle cx="110" cy="62" r="34" />
-            <circle cx="78" cy="74" r="27" />
-            <circle cx="142" cy="74" r="27" />
-            <circle cx="60" cy="98" r="19" />
-            <circle cx="160" cy="98" r="19" />
-            <circle cx="92" cy="48" r="22" />
-            <circle cx="130" cy="48" r="22" />
+            <path
+              className="story-sparkle story-sparkle-delay"
+              d="M178 44 l2.5 5.5 l5.5 2.5 l-5.5 2.5 l-2.5 5.5 l-2.5 -5.5 l-5.5 -2.5 l5.5 -2.5 z"
+            />
           </g>
-        ) : null}
-        {hairStyle === "crop" ? <ellipse cx="110" cy="92" rx="53" ry="52" fill={hair} /> : null}
-        {hairStyle === "sweep" ? <ellipse cx="110" cy="92" rx="56" ry="55" fill={hair} /> : null}
-
-        {/* Ears and earrings */}
-        <circle cx="60" cy="112" r="9.5" fill={skin} />
-        <circle cx="160" cy="112" r="9.5" fill={skin} />
-        {has("earrings") ? (
-          <>
-            <circle cx="57" cy="126" r="3.5" fill="#e9bd5e" />
-            <circle cx="163" cy="126" r="3.5" fill="#e9bd5e" />
-          </>
         ) : null}
 
         {/* Neck */}
@@ -220,130 +202,206 @@ export function StoryCharacter({
           </>
         ) : null}
 
-        {/* Head */}
-        <ellipse cx="110" cy="106" rx="49" ry="53" fill={skin} />
+        {/* Articulated head group (tilts/nods while talking) */}
+        <g className="story-head">
+          {/* Hair behind the head */}
+          {hairStyle === "bun" ? (
+            <>
+              <ellipse cx="110" cy="94" rx="56" ry="57" fill={hair} />
+              <circle cx="158" cy="44" r="21" fill={hair} />
+              <path
+                d="M144 56 Q154 50 164 60"
+                fill="none"
+                stroke={accent}
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+            </>
+          ) : null}
+          {hairStyle === "curls" ? (
+            <g fill={hair}>
+              <circle cx="110" cy="62" r="34" />
+              <circle cx="78" cy="74" r="27" />
+              <circle cx="142" cy="74" r="27" />
+              <circle cx="60" cy="98" r="19" />
+              <circle cx="160" cy="98" r="19" />
+              <circle cx="92" cy="48" r="22" />
+              <circle cx="130" cy="48" r="22" />
+            </g>
+          ) : null}
+          {hairStyle === "crop" ? <ellipse cx="110" cy="92" rx="53" ry="52" fill={hair} /> : null}
+          {hairStyle === "sweep" ? <ellipse cx="110" cy="92" rx="56" ry="55" fill={hair} /> : null}
 
-        {/* Hairline */}
-        {hairStyle === "bun" ? (
-          <path
-            d="M62 98 C64 66 88 50 114 52 C140 54 158 72 158 98 C146 82 128 74 108 76 C88 78 74 86 62 98 Z"
-            fill={hair}
-          />
-        ) : null}
-        {hairStyle === "curls" ? (
-          <g fill={hair}>
-            <circle cx="84" cy="74" r="13" />
-            <circle cx="110" cy="68" r="14" />
-            <circle cx="136" cy="74" r="13" />
-            <circle cx="60" cy="92" r="9" />
-            <circle cx="160" cy="92" r="9" />
-          </g>
-        ) : null}
-        {hairStyle === "crop" ? (
-          <path
-            d="M62 100 C60 64 84 44 112 44 C140 44 160 64 158 100 C150 80 130 72 110 72 C90 72 70 80 62 100 Z"
-            fill={hair}
-          />
-        ) : null}
-        {hairStyle === "sweep" ? (
-          <>
+          {/* Ears and earrings */}
+          <circle cx="60" cy="112" r="9.5" fill={skin} />
+          <circle cx="160" cy="112" r="9.5" fill={skin} />
+          {has("earrings") ? (
+            <>
+              <circle cx="57" cy="126" r="3.5" fill="#e9bd5e" />
+              <circle cx="163" cy="126" r="3.5" fill="#e9bd5e" />
+            </>
+          ) : null}
+
+          {/* Head */}
+          <ellipse cx="110" cy="106" rx="49" ry="53" fill={skin} />
+
+          {/* Hairline */}
+          {hairStyle === "bun" ? (
             <path
-              d="M58 104 C50 62 80 36 112 38 C146 40 164 66 160 102 C150 84 136 74 120 72 C104 84 80 94 58 104 Z"
+              d="M62 98 C64 66 88 50 114 52 C140 54 158 72 158 98 C146 82 128 74 108 76 C88 78 74 86 62 98 Z"
               fill={hair}
             />
+          ) : null}
+          {hairStyle === "curls" ? (
+            <g fill={hair}>
+              <circle cx="84" cy="74" r="13" />
+              <circle cx="110" cy="68" r="14" />
+              <circle cx="136" cy="74" r="13" />
+              <circle cx="60" cy="92" r="9" />
+              <circle cx="160" cy="92" r="9" />
+            </g>
+          ) : null}
+          {hairStyle === "crop" ? (
             <path
-              d="M86 58 Q106 48 128 52"
-              fill="none"
-              stroke="#ffffff"
-              strokeOpacity="0.14"
-              strokeWidth="5"
-              strokeLinecap="round"
+              d="M62 100 C60 64 84 44 112 44 C140 44 160 64 158 100 C150 80 130 72 110 72 C90 72 70 80 62 100 Z"
+              fill={hair}
             />
-          </>
-        ) : null}
+          ) : null}
+          {hairStyle === "sweep" ? (
+            <>
+              <path
+                d="M58 104 C50 62 80 36 112 38 C146 40 164 66 160 102 C150 84 136 74 120 72 C104 84 80 94 58 104 Z"
+                fill={hair}
+              />
+              <path
+                d="M86 58 Q106 48 128 52"
+                fill="none"
+                stroke="#ffffff"
+                strokeOpacity="0.14"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+            </>
+          ) : null}
 
-        {/* Cheeks */}
-        <ellipse cx="77" cy="128" rx="8.5" ry="4.5" fill="#e47853" opacity="0.3" />
-        <ellipse cx="143" cy="128" rx="8.5" ry="4.5" fill="#e47853" opacity="0.3" />
+          {/* Cheeks */}
+          <ellipse
+            cx="77"
+            cy="128"
+            rx={mood === "happy" ? "10" : "8.5"}
+            ry={mood === "happy" ? "5.2" : "4.5"}
+            fill="#e47853"
+            opacity={mood === "happy" ? "0.42" : "0.28"}
+          />
+          <ellipse
+            cx="143"
+            cy="128"
+            rx={mood === "happy" ? "10" : "8.5"}
+            ry={mood === "happy" ? "5.2" : "4.5"}
+            fill="#e47853"
+            opacity={mood === "happy" ? "0.42" : "0.28"}
+          />
 
-        {/* Brows */}
-        <path
-          d="M78 97 Q88 92 98 96"
-          fill="none"
-          stroke={hair}
-          strokeWidth="3.4"
-          strokeLinecap="round"
-          transform={brows.left}
-        />
-        <path
-          d="M122 96 Q132 92 142 97"
-          fill="none"
-          stroke={hair}
-          strokeWidth="3.4"
-          strokeLinecap="round"
-          transform={brows.right}
-        />
+          {/* Brows */}
+          <path
+            d="M78 97 Q88 92 98 96"
+            fill="none"
+            stroke={hair}
+            strokeWidth="3.4"
+            strokeLinecap="round"
+            transform={brows.left}
+          />
+          <path
+            d="M122 96 Q132 92 142 97"
+            fill="none"
+            stroke={hair}
+            strokeWidth="3.4"
+            strokeLinecap="round"
+            transform={brows.right}
+          />
 
-        {/* Eyes */}
-        <g className="story-eye">
-          <ellipse cx="90" cy="112" rx="4.9" ry="6.4" fill="#1b2a22" />
-          <circle cx="91.6" cy="109.8" r="1.7" fill="#ffffff" opacity="0.85" />
-        </g>
-        <g className="story-eye">
-          <ellipse cx="130" cy="112" rx="4.9" ry="6.4" fill="#1b2a22" />
-          <circle cx="128.4" cy="109.8" r="1.7" fill="#ffffff" opacity="0.85" />
-        </g>
+          {/* Eyes */}
+          {happyEyes ? (
+            <>
+              <path
+                d="M82 114 Q90 104 98 114"
+                fill="none"
+                stroke="#1b2a22"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M122 114 Q130 104 138 114"
+                fill="none"
+                stroke="#1b2a22"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            </>
+          ) : (
+            <>
+              <g className="story-eye">
+                <ellipse cx="90" cy={112 + eyeShiftY} rx="4.9" ry={eyeRadiusY} fill="#1b2a22" />
+                <circle cx="91.6" cy={109.8 + eyeShiftY} r="1.7" fill="#ffffff" opacity="0.85" />
+              </g>
+              <g className="story-eye">
+                <ellipse cx="130" cy={112 + eyeShiftY} rx="4.9" ry={eyeRadiusY} fill="#1b2a22" />
+                <circle cx="128.4" cy={109.8 + eyeShiftY} r="1.7" fill="#ffffff" opacity="0.85" />
+              </g>
+            </>
+          )}
 
-        {has("glasses") ? (
-          <>
-            <circle
-              cx="90"
-              cy="113"
-              r="14.5"
-              fill="#ffffff"
-              fillOpacity="0.14"
-              stroke="#3a2a20"
-              strokeWidth="3"
-            />
-            <circle
-              cx="130"
-              cy="113"
-              r="14.5"
-              fill="#ffffff"
-              fillOpacity="0.14"
-              stroke="#3a2a20"
-              strokeWidth="3"
-            />
-            <path
-              d="M104.5 112 Q110 107 115.5 112"
-              fill="none"
-              stroke="#3a2a20"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <path
-              d="M75.5 111 L61 105 M144.5 111 L159 105"
-              fill="none"
-              stroke="#3a2a20"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-          </>
-        ) : null}
+          {has("glasses") ? (
+            <>
+              <circle
+                cx="90"
+                cy="113"
+                r="14.5"
+                fill="#ffffff"
+                fillOpacity="0.14"
+                stroke="#3a2a20"
+                strokeWidth="3"
+              />
+              <circle
+                cx="130"
+                cy="113"
+                r="14.5"
+                fill="#ffffff"
+                fillOpacity="0.14"
+                stroke="#3a2a20"
+                strokeWidth="3"
+              />
+              <path
+                d="M104.5 112 Q110 107 115.5 112"
+                fill="none"
+                stroke="#3a2a20"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <path
+                d="M75.5 111 L61 105 M144.5 111 L159 105"
+                fill="none"
+                stroke="#3a2a20"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </>
+          ) : null}
 
-        {/* Nose */}
-        <path
-          d="M110 118 Q105.5 124.5 111 126"
-          fill="none"
-          stroke="#2a1a12"
-          strokeOpacity="0.32"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-        />
+          {/* Nose */}
+          <path
+            d="M110 118 Q105.5 124.5 111 126"
+            fill="none"
+            stroke="#2a1a12"
+            strokeOpacity="0.32"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
 
-        {/* Mouth */}
-        <g className="story-mouth">
-          <Mouth mood={mood} />
+          {/* Mouth */}
+          <g className="story-mouth">
+            <Mouth mood={mood} />
+          </g>
         </g>
       </g>
     </svg>
