@@ -236,6 +236,40 @@
   overflow-x: auto;
 }
 
+.table-scroll-overflow {
+  box-shadow: inset -18px 0 16px -16px rgba(29, 72, 50, 0.22);
+}
+
+.table-scroll-hint {
+  display: none;
+  margin: -0.55rem 0 1rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(29, 72, 50, 0.72);
+  text-align: right;
+}
+
+@media (max-width: 639px) {
+  .table-scroll-hint {
+    display: block;
+  }
+}
+
+.qp-inline code {
+  background-color: #fffdf7;
+  border: 1px solid rgba(29, 72, 50, 0.16);
+  border-radius: 0.35rem;
+  box-shadow: 0 1px 0 rgba(29, 72, 50, 0.1);
+  color: #143726;
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  padding: 0.06rem 0.32rem;
+}
+
 .prose-querypath table {
   border-collapse: collapse;
   font-size: 0.86rem;

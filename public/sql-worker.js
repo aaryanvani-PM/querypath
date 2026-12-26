@@ -2672,13 +2672,22 @@
     return String(error);
   }
   function execSql(db, sql) {
-    const results = db.exec(sql);
-    if (results.length === 0) return { columns: [], rows: [] };
-    const last = results[results.length - 1];
-    return {
-      columns: last.columns,
-      rows: last.values
-    };
+    let last = null;
+    for (const statement of db.iterateStatements(sql)) {
+      try {
+        const columns = statement.getColumnNames();
+        const rows = [];
+        while (statement.step()) {
+          rows.push(statement.get());
+        }
+        if (columns.length > 0) {
+          last = { columns, rows };
+        }
+      } finally {
+        statement.free();
+      }
+    }
+    return last ?? { columns: [], rows: [] };
   }
   function decimalPlaces(tolerance) {
     if (tolerance <= 0) return 12;

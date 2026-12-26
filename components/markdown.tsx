@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/cn";
+import { ScrollableTable } from "./scrollable-table";
 
 type MarkdownProps = {
   children: string;
@@ -31,14 +32,39 @@ export function Markdown({ children, className, compact = false }: MarkdownProps
             );
           },
           table: ({ children: tableChildren, ...props }: ComponentPropsWithoutRef<"table">) => (
-            <div className="table-scroll scroll-slim">
-              <table {...props}>{tableChildren}</table>
-            </div>
+            <ScrollableTable {...props}>{tableChildren}</ScrollableTable>
           ),
         }}
       >
         {children}
       </ReactMarkdown>
     </div>
+  );
+}
+
+type InlineMarkdownProps = {
+  children: string;
+  className?: string;
+};
+
+/**
+ * Renders a short inline string (a choice option, a hint) that may contain
+ * inline HTML such as `<code>` or entities such as `&lt;&gt;`. Unlike
+ * `Markdown`, paragraphs are unwrapped so the output can live inside buttons
+ * and spans.
+ */
+export function InlineMarkdown({ children, className }: InlineMarkdownProps) {
+  return (
+    <span className={cn("qp-inline", className)}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeRaw]}
+        components={{
+          p: ({ children: inlineChildren }) => <>{inlineChildren}</>,
+        }}
+      >
+        {children}
+      </ReactMarkdown>
+    </span>
   );
 }

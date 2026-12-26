@@ -29,7 +29,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="group flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest-700"
+          className="group flex min-h-11 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest-700"
           aria-label="QueryPath home"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-900 font-mono text-lg font-bold text-lime-400 shadow-card transition group-hover:bg-forest-800">
@@ -53,9 +53,10 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition sm:px-4 sm:text-sm",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition sm:min-h-0 sm:min-w-0 sm:px-4 sm:text-sm",
                   active
                     ? "bg-forest-900 text-cream-50 shadow-sm"
                     : "text-forest-800 hover:bg-forest-900/8",

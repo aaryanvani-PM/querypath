@@ -61,6 +61,7 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
   const [running, setRunning] = useState(false);
   const [hasRun, setHasRun] = useState(false);
   const requestRef = useRef(0);
+  const resultsRef = useRef<HTMLElement | null>(null);
 
   const [selectionText, setSelectionText] = useState("");
   const [viewRequest, setViewRequest] = useState<{
@@ -172,6 +173,16 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
         }));
       }
       void runQuery(nextSql);
+      // On narrow layouts the results panel sits above the editor/schema, so
+      // bring it into view when an action originates from the explorer below.
+      if (
+        typeof window !== "undefined" &&
+        window.matchMedia("(max-width: 1023px)").matches
+      ) {
+        window.requestAnimationFrame(() => {
+          resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
     },
     [code, history, runQuery, running, setCode],
   );
@@ -311,7 +322,7 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
         </div>
       </section>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           {/* Editor */}
           <div className="overflow-hidden rounded-3xl border border-forest-900/20 bg-forest-950 shadow-card">
@@ -424,7 +435,11 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
           </div>
 
           {/* Results */}
-          <section className={cn(CARD, "overflow-hidden")} aria-label="Query results">
+          <section
+            ref={resultsRef}
+            aria-label="Query results"
+            className={cn(CARD, "scroll-mt-24 overflow-hidden")}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-forest-900/10 px-4 py-3">
               <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-forest-950">
                 <Code2 className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
@@ -465,12 +480,12 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
                 />
               ) : !hasRun ? (
                 <div className="rounded-2xl border border-dashed border-forest-900/20 bg-cream-100/40 px-4 py-6 text-sm leading-relaxed text-forest-800/80">
-                  Pick a dataset, write a query, and press{" "}
+                  {dataset.label} is ready. Press{" "}
                   <strong className="font-bold text-forest-900">Run query</strong> (or{" "}
                   <kbd className="rounded-md border border-forest-900/15 bg-cream-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-forest-900">
                     ⌘↵
                   </kbd>
-                  ). Results appear here — up to 500 rows at a time.
+                  ) to see results here — up to 500 rows at a time.
                 </div>
               ) : displayResult && displayResult.columns.length > 0 ? (
                 <div className="flex flex-col gap-3">
@@ -485,7 +500,7 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
                       <button
                         type="button"
                         onClick={() => setExperimentPreview(null)}
-                        className="rounded-full border border-[#6b4a0d]/25 bg-white/70 px-2.5 py-1 text-[10.5px] font-extrabold text-[#6b4a0d] transition hover:bg-white"
+                        className="inline-flex min-h-7 items-center rounded-full border border-[#6b4a0d]/25 bg-white/70 px-2.5 py-1 text-[10.5px] font-extrabold text-[#6b4a0d] transition hover:bg-white"
                       >
                         Back to my query
                       </button>
@@ -509,7 +524,7 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
         </div>
 
         {/* Schema sidebar */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
           <section className={cn(CARD, "p-4")} aria-label="Dataset schema">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-forest-950">
@@ -540,7 +555,7 @@ export function PlaygroundClient({ datasets }: PlaygroundClientProps) {
               to WebAssembly. Drafts stay in this browser; nothing here changes your progress.
             </p>
           </div>
-        </aside>
+        </div>
       </div>
     </div>
   );

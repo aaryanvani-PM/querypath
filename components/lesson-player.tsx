@@ -25,10 +25,11 @@ import type {
   UnitAccent,
 } from "@/lib/content/types";
 import { cn } from "@/lib/cn";
+import { handleRadioKeyDown } from "@/lib/a11y";
 import { lessonDraftKey, practiceDraftKey } from "@/lib/draft-store";
 import { getPracticeExample, getPracticeSetups } from "@/lib/practice";
 import { accentFor, BTN_GHOST, BTN_PRIMARY, CARD, CHIP, EYEBROW } from "@/lib/theme";
-import { Markdown } from "./markdown";
+import { Markdown, InlineMarkdown } from "./markdown";
 import { NotesPanel } from "./notes-panel";
 import { PracticeWorkbench } from "./practice-workbench";
 import { useProgress } from "./progress-provider";
@@ -162,10 +163,10 @@ export function LessonPlayer({ lesson, unit, nextHref, nextCtaLabel }: LessonPla
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <header className="space-y-4">
-        <Link
-          href={`/units/${unit.slug}`}
-          className="inline-flex items-center gap-1.5 rounded-full text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950"
-        >
+          <Link
+            href={`/units/${unit.slug}`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950"
+          >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Unit {unit.number} · {unit.title}
         </Link>
@@ -193,7 +194,7 @@ export function LessonPlayer({ lesson, unit, nextHref, nextCtaLabel }: LessonPla
         </div>
 
         <details className="group rounded-2xl border border-forest-900/10 bg-cream-50/70 px-4 py-3">
-          <summary className="cursor-pointer list-none text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950">
+          <summary className="flex min-h-7 cursor-pointer list-none items-center text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950">
             <span className="inline-flex items-center gap-1.5">
               <span className="text-base leading-none transition group-open:rotate-90">›</span>
               What you&apos;ll practice
@@ -254,7 +255,7 @@ export function LessonPlayer({ lesson, unit, nextHref, nextCtaLabel }: LessonPla
         </nav>
       </header>
 
-      <main className="mt-6">
+      <div className="mt-6">
         {step.kind === "read" ? (
           <div className={WORKSPACE_GRID}>
             <ReadStepView
@@ -333,7 +334,7 @@ export function LessonPlayer({ lesson, unit, nextHref, nextCtaLabel }: LessonPla
             />
           </div>
         ) : null}
-      </main>
+      </div>
 
       {saveError ? (
         <p className="mt-4 rounded-2xl border border-coral-400/50 bg-coral-300/20 px-4 py-3 text-sm font-semibold text-forest-950">
@@ -442,7 +443,7 @@ function CalloutBox({ callout }: { callout: Callout }) {
   const style = CALLOUT_STYLES[callout.tone];
   const Icon = style.icon;
   return (
-    <aside className={cn("mt-6 flex items-start gap-3 rounded-2xl border px-4 py-3.5", style.box)}>
+    <div className={cn("mt-6 flex items-start gap-3 rounded-2xl border px-4 py-3.5", style.box)}>
       <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", style.iconWrap)}>
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
@@ -452,7 +453,7 @@ function CalloutBox({ callout }: { callout: Callout }) {
           {callout.body}
         </Markdown>
       </div>
-    </aside>
+    </div>
   );
 }
 
@@ -486,7 +487,7 @@ function ExampleBlock({ step }: { step: ReadStep }) {
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cream-100/85 transition hover:bg-white/10 hover:text-white"
+          className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cream-100/85 transition hover:bg-white/10 hover:text-white"
         >
           {copied ? (
             <CheckCheck className="h-3.5 w-3.5 text-lime-400" aria-hidden="true" />
@@ -585,18 +586,25 @@ function ChoiceStepView({
       </h2>
       <Markdown className="mt-3 text-[17px]">{step.question}</Markdown>
 
-      <div className="mt-5 space-y-2.5" role="radiogroup" aria-label="Answer options">
+      <div
+        className="mt-5 space-y-2.5"
+        role="radiogroup"
+        aria-label="Answer options"
+        onKeyDown={handleRadioKeyDown}
+      >
         {step.options.map((option, optionIndex) => {
           const isSelected = selected === optionIndex;
           const isCorrectOption = result === "correct" && optionIndex === step.correctIndex;
           const isWrongSelection = result === "wrong" && isSelected;
           const dimmed = result === "correct" && optionIndex !== step.correctIndex;
+          const tabIndex = isSelected || (selected === null && optionIndex === 0) ? 0 : -1;
           return (
             <button
               key={optionIndex}
               type="button"
               role="radio"
               aria-checked={isSelected}
+              tabIndex={tabIndex}
               onClick={() => choose(optionIndex)}
               disabled={result === "correct"}
               className={cn(
@@ -630,7 +638,9 @@ function ChoiceStepView({
                   OPTION_LETTERS[optionIndex] ?? optionIndex + 1
                 )}
               </span>
-              <span className="flex-1">{option}</span>
+              <span className="flex-1">
+                <InlineMarkdown>{option}</InlineMarkdown>
+              </span>
             </button>
           );
         })}
@@ -646,7 +656,7 @@ function ChoiceStepView({
             {step.hint ? (
               <p className="mt-1 flex items-start gap-1.5 text-sm leading-relaxed text-forest-900">
                 <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#a77717]" aria-hidden="true" />
-                <span>{step.hint}</span>
+                <InlineMarkdown>{step.hint}</InlineMarkdown>
               </p>
             ) : (
               <p className="mt-1 text-sm leading-relaxed text-forest-900">

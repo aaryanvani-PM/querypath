@@ -19,8 +19,9 @@ import {
 import type { PublicQuiz, UnitAccent } from "@/lib/content/types";
 import { submitQuizAttempt } from "@/lib/client-data";
 import { cn } from "@/lib/cn";
+import { handleRadioKeyDown } from "@/lib/a11y";
 import { accentFor, BTN_GHOST, BTN_PRIMARY, CARD, CHIP, EYEBROW } from "@/lib/theme";
-import { Markdown } from "./markdown";
+import { Markdown, InlineMarkdown } from "./markdown";
 import { ProgressBar } from "./progress-bar";
 import { useProgress } from "./progress-provider";
 
@@ -128,7 +129,7 @@ export function QuizPlayer({ quiz, unit, afterPass }: QuizPlayerProps) {
       <nav aria-label="Breadcrumb">
         <Link
           href={unit ? `/units/${unit.slug}` : "/"}
-          className="inline-flex items-center gap-1.5 rounded-full text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           {unit ? `Unit ${unit.number} · ${unit.title}` : "Your path"}
@@ -170,7 +171,7 @@ export function QuizPlayer({ quiz, unit, afterPass }: QuizPlayerProps) {
         </p>
       </header>
 
-      <main className="mt-7">
+      <div className="mt-7">
         {phase === "intro" ? (
           <section className={cn(CARD, "relative overflow-hidden p-6 sm:p-8")}>
             <div
@@ -343,15 +344,22 @@ export function QuizPlayer({ quiz, unit, afterPass }: QuizPlayerProps) {
                 </pre>
               ) : null}
 
-              <div className="mt-5 space-y-2.5" role="radiogroup" aria-label={`Question ${current + 1} options`}>
+              <div
+                className="mt-5 space-y-2.5"
+                role="radiogroup"
+                aria-label={`Question ${current + 1} options`}
+                onKeyDown={handleRadioKeyDown}
+              >
                 {question.options.map((option, optionIndex) => {
                   const selected = answers[question.id] === optionIndex;
+                  const noneSelected = answers[question.id] === undefined;
                   return (
                     <button
                       key={optionIndex}
                       type="button"
                       role="radio"
                       aria-checked={selected}
+                      tabIndex={selected || (noneSelected && optionIndex === 0) ? 0 : -1}
                       onClick={() => selectOption(question.id, optionIndex)}
                       className={cn(
                         "flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-semibold leading-relaxed transition",
@@ -370,7 +378,9 @@ export function QuizPlayer({ quiz, unit, afterPass }: QuizPlayerProps) {
                       >
                         {OPTION_LETTERS[optionIndex] ?? optionIndex + 1}
                       </span>
-                      <span className="flex-1">{option}</span>
+                      <span className="flex-1">
+                        <InlineMarkdown>{option}</InlineMarkdown>
+                      </span>
                     </button>
                   );
                 })}
@@ -622,7 +632,7 @@ export function QuizPlayer({ quiz, unit, afterPass }: QuizPlayerProps) {
             </div>
           </section>
         ) : null}
-      </main>
+      </div>
     </div>
   );
 }

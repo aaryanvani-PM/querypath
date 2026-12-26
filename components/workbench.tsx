@@ -21,8 +21,9 @@ import { coachSqlError } from "@/lib/sql/coach";
 import type { QueryExperiment } from "@/lib/sql/experiments";
 import type { GradeOutcome, QueryResult, RunResult } from "@/lib/sql/types";
 import { cn } from "@/lib/cn";
+import { handleTabKeyDown } from "@/lib/a11y";
 import { BTN_PRIMARY } from "@/lib/theme";
-import { Markdown } from "./markdown";
+import { Markdown, InlineMarkdown } from "./markdown";
 import { useProgress } from "./progress-provider";
 import { QueryLens } from "./query-lens";
 import { ResultView } from "./result-view";
@@ -336,7 +337,7 @@ export function Workbench({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {/* Editor card */}
-      <div className="overflow-hidden rounded-3xl border border-forest-900/20 bg-forest-950 shadow-card">
+      <div className="@container overflow-hidden rounded-3xl border border-forest-900/20 bg-forest-950 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/8 px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2 pl-1">
             <span className="flex gap-1.5" aria-hidden="true">
@@ -381,7 +382,7 @@ export function Workbench({
               className={cn(HEADER_BTN, "px-2.5 text-cream-100/75 hover:bg-white/10 hover:text-white")}
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden xl:inline">Undo</span>
+              <span className="hidden @xl:inline">Undo</span>
             </button>
             <button
               type="button"
@@ -390,7 +391,7 @@ export function Workbench({
               className={cn(HEADER_BTN, "text-cream-100/75 hover:bg-white/10 hover:text-white")}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden md:inline">Reset</span>
+              <span className="hidden @xl:inline">Reset</span>
             </button>
             {totalHints > 0 ? (
               <button
@@ -436,7 +437,7 @@ export function Workbench({
               ) : (
                 <Radio className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">Live</span>
+              <span className="hidden @xl:inline">Live</span>
             </button>
             <button
               type="button"
@@ -504,7 +505,9 @@ export function Workbench({
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold-400/60 text-[11px] font-extrabold text-[#463108]">
                   {index + 1}
                 </span>
-                <span>{hint}</span>
+                <span className="flex-1 leading-relaxed">
+                  <InlineMarkdown>{hint}</InlineMarkdown>
+                </span>
               </li>
             ))}
           </ol>
@@ -513,13 +516,26 @@ export function Workbench({
 
       {solutionShown ? (
         <div className="animate-pop overflow-hidden rounded-2xl border border-forest-900/15 bg-cream-50 shadow-card">
-          <div className="flex items-center justify-between gap-2 border-b border-forest-900/10 bg-cream-100/70 px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-forest-900/10 bg-cream-100/70 px-4 py-2">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-forest-800">
               Reference solution
             </p>
-            <p className="text-[11px] font-semibold text-forest-700/75">
-              One correct approach — your query only needs to match the result.
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[11px] font-semibold text-forest-700/75">
+                One correct approach — your query only needs to match the result.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  applySql(step.solutionSql, { label: "Use reference solution" });
+                  setSolutionShown(false);
+                }}
+                disabled={busy}
+                className="rounded-full border border-forest-900/20 bg-white px-3 py-1.5 text-[11px] font-extrabold text-forest-900 transition hover:border-forest-900/40 hover:bg-cream-50 disabled:opacity-50"
+              >
+                Use solution
+              </button>
+            </div>
           </div>
           <pre className="scroll-slim overflow-x-auto bg-forest-950 px-4 py-3.5 font-mono text-[12.5px] leading-relaxed text-[#e8f2ec]">
             <code>{step.solutionSql}</code>
@@ -530,11 +546,19 @@ export function Workbench({
       {/* Output / Schema panel */}
       <div className="overflow-hidden rounded-3xl border border-forest-900/10 bg-cream-50/90 shadow-card">
         <div className="flex items-center justify-between gap-2 border-b border-forest-900/10 px-3 sm:px-4">
-          <div className="flex items-center gap-1" role="tablist" aria-label="Workbench panel">
+          <div
+            className="flex items-center gap-1"
+            role="tablist"
+            aria-label="Workbench panel"
+            onKeyDown={handleTabKeyDown}
+          >
             <button
               type="button"
               role="tab"
+              id="workbench-tab-output"
+              aria-controls="workbench-panel"
               aria-selected={activePanel === "output"}
+              tabIndex={activePanel === "output" ? 0 : -1}
               onClick={() => setActivePanel("output")}
               className={cn(
                 "inline-flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-extrabold uppercase tracking-[0.12em] transition",
@@ -548,8 +572,12 @@ export function Workbench({
             <button
               type="button"
               role="tab"
+              id="workbench-tab-schema"
+              aria-controls="workbench-panel"
               aria-selected={activePanel === "schema"}
+              tabIndex={activePanel === "schema" ? 0 : -1}
               onClick={() => setActivePanel("schema")}
+              title="Explore the dataset tables and sample rows"
               className={cn(
                 "inline-flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-extrabold uppercase tracking-[0.12em] transition",
                 activePanel === "schema"
@@ -568,7 +596,13 @@ export function Workbench({
           ) : null}
         </div>
 
-        <div className="p-3 sm:p-4" aria-live="polite">
+        <div
+          id="workbench-panel"
+          role="tabpanel"
+          aria-labelledby={activePanel === "output" ? "workbench-tab-output" : "workbench-tab-schema"}
+          className="p-3 sm:p-4"
+          aria-live="polite"
+        >
           {activePanel === "schema" ? (
             <SchemaBrowser setupSql={step.setupSql} schema={schema} onApplySql={applySql} />
           ) : (
@@ -640,7 +674,7 @@ export function Workbench({
                   <button
                     type="button"
                     onClick={() => setExperimentPreview(null)}
-                    className="rounded-full border border-[#6b4a0d]/25 bg-white/70 px-2.5 py-1 text-[10.5px] font-extrabold text-[#6b4a0d] transition hover:bg-white"
+                    className="inline-flex min-h-7 items-center rounded-full border border-[#6b4a0d]/25 bg-white/70 px-2.5 py-1 text-[10.5px] font-extrabold text-[#6b4a0d] transition hover:bg-white"
                   >
                     Back to my query
                   </button>

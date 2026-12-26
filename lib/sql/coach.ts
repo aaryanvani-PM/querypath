@@ -64,6 +64,125 @@ export const SQLITE_FUNCTIONS = [
   "UPPER",
 ] as const;
 
+const SQL_KEYWORDS = [
+  "SELECT",
+  "FROM",
+  "WHERE",
+  "GROUP",
+  "ORDER",
+  "HAVING",
+  "LIMIT",
+  "OFFSET",
+  "JOIN",
+  "LEFT",
+  "RIGHT",
+  "INNER",
+  "OUTER",
+  "FULL",
+  "CROSS",
+  "ON",
+  "USING",
+  "INSERT",
+  "INTO",
+  "VALUES",
+  "UPDATE",
+  "SET",
+  "DELETE",
+  "CREATE",
+  "TABLE",
+  "VIEW",
+  "INDEX",
+  "TRIGGER",
+  "DROP",
+  "ALTER",
+  "ADD",
+  "COLUMN",
+  "RENAME",
+  "TO",
+  "PRIMARY",
+  "FOREIGN",
+  "KEY",
+  "REFERENCES",
+  "UNIQUE",
+  "CHECK",
+  "DEFAULT",
+  "NOT",
+  "NULL",
+  "AND",
+  "OR",
+  "IN",
+  "IS",
+  "LIKE",
+  "GLOB",
+  "BETWEEN",
+  "EXISTS",
+  "CASE",
+  "WHEN",
+  "THEN",
+  "ELSE",
+  "END",
+  "AS",
+  "DISTINCT",
+  "UNION",
+  "ALL",
+  "INTERSECT",
+  "EXCEPT",
+  "WITH",
+  "RECURSIVE",
+  "ASC",
+  "DESC",
+  "BY",
+  "CAST",
+  "OVER",
+  "PARTITION",
+  "WINDOW",
+  "FILTER",
+  "RETURNING",
+  "BEGIN",
+  "COMMIT",
+  "ROLLBACK",
+  "PRAGMA",
+  "EXPLAIN",
+  "NULLS",
+  "FIRST",
+  "LAST",
+] as const;
+
+const SQL_KEYWORD_SET = new Set<string>(SQL_KEYWORDS.map((keyword) => keyword.toLowerCase()));
+
+/**
+ * Suggests a SQL keyword for a misspelled token reported by SQLite
+ * (for example `near "SELEC": syntax error`). Returns null when the token is
+ * already a keyword, is not a plain word, or the match would be ambiguous.
+ */
+function suggestKeyword(token: string): string | null {
+  const needle = token.toLowerCase();
+  if (!/^[a-z][a-z0-9_]*$/.test(needle) || needle.length < 3) return null;
+  if (SQL_KEYWORD_SET.has(needle)) return null;
+
+  const scored: { keyword: string; score: number }[] = [];
+  for (const keyword of SQL_KEYWORDS) {
+    const lower = keyword.toLowerCase();
+    let score: number | null = null;
+    if (lower.startsWith(needle)) {
+      // A truncated keyword such as "SEL" or "SELEC".
+      score = 0.5 + (lower.length - needle.length) * 0.01;
+    } else if (lower.length >= 4 && needle.startsWith(lower) && needle.length - lower.length <= 1) {
+      // A keyword with one extra trailing character.
+      score = 0.75;
+    } else if (lower.length >= 4) {
+      // Ignore very short keywords (OR, ON, IN…) so fuzzy matches stay unambiguous.
+      const distance = levenshteinDistance(needle, lower);
+      if (distance <= 2) score = distance;
+    }
+    if (score !== null) scored.push({ keyword, score });
+  }
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => a.score - b.score || a.keyword.localeCompare(b.keyword));
+  if (scored.length > 1 && scored[1].score === scored[0].score) return null;
+  return scored[0].keyword;
+}
+
 function closestNames(target: string, candidates: string[], limit = 3): string[] {
   const needle = target.trim().toLowerCase();
   if (!needle) return [];
@@ -360,6 +479,20 @@ export function coachSqlError(
     const fixes: (CoachFix | null)[] = [];
     const upper = token.toUpperCase();
 
+    // Misspelled keyword (for example SELEC → SELECT): offer a one-click fix.
+    const keyword = suggestKeyword(token);
+    if (keyword) {
+      const pattern = new RegExp(`\\b${token}\\b`, "i");
+      if (pattern.test(sql)) {
+        fixes.push({
+          label: `Use ${keyword}`,
+          sql: sql.replace(pattern, keyword),
+          explanation: `Rewrites “${token}” to the SQL keyword ${keyword}.`,
+        });
+        tips.push(`“${token}” isn’t a SQL keyword — did you mean ${keyword}?`);
+      }
+    }
+
     if (upper === "FROM") {
       const fromIndex = sql.toUpperCase().indexOf("FROM");
       const beforeFrom = fromIndex >= 0 ? sql.slice(0, fromIndex) : "";
@@ -393,7 +526,9 @@ export function coachSqlError(
     return finish(
       {
         title: upper ? `Syntax error near ${token}` : "Syntax error",
-        detail: `SQLite stopped at “${token}”. ${tips[0]}`,
+        detail: upper
+          ? `SQLite stopped at “${token}”.`
+          : "SQLite couldn’t parse this query.",
         tips,
       },
       raw,

@@ -19,6 +19,7 @@ import type { RunResult, SchemaInfo } from "@/lib/sql/types";
 import { FALLBACK_PRACTICE_SQL, buildTablePreviewSql } from "@/lib/practice";
 import { getDraft } from "@/lib/draft-store";
 import { cn } from "@/lib/cn";
+import { handleTabKeyDown } from "@/lib/a11y";
 import { QueryLens } from "./query-lens";
 import { ResultView } from "./result-view";
 import { SchemaBrowser, type ApplySqlOptions } from "./schema-browser";
@@ -419,11 +420,19 @@ export function PracticeWorkbench({ setups, starterSql, draftKey }: PracticeWork
       {/* Practice output / data panel */}
       <div className="overflow-hidden rounded-3xl border border-forest-900/10 bg-cream-50/90 shadow-card">
         <div className="flex items-center justify-between gap-2 border-b border-forest-900/10 px-3 sm:px-4">
-          <div className="flex items-center gap-1" role="tablist" aria-label="Practice panel">
+          <div
+            className="flex items-center gap-1"
+            role="tablist"
+            aria-label="Practice panel"
+            onKeyDown={handleTabKeyDown}
+          >
             <button
               type="button"
               role="tab"
+              id="practice-tab-output"
+              aria-controls="practice-panel"
               aria-selected={activePanel === "output"}
+              tabIndex={activePanel === "output" ? 0 : -1}
               onClick={() => setActivePanel("output")}
               className={cn(
                 "inline-flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-extrabold uppercase tracking-[0.12em] transition",
@@ -437,8 +446,12 @@ export function PracticeWorkbench({ setups, starterSql, draftKey }: PracticeWork
             <button
               type="button"
               role="tab"
+              id="practice-tab-data"
+              aria-controls="practice-panel"
               aria-selected={activePanel === "data"}
+              tabIndex={activePanel === "data" ? 0 : -1}
               onClick={() => setActivePanel("data")}
+              title="Explore the lesson dataset's tables and sample rows"
               className={cn(
                 "inline-flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-extrabold uppercase tracking-[0.12em] transition",
                 activePanel === "data"
@@ -457,7 +470,13 @@ export function PracticeWorkbench({ setups, starterSql, draftKey }: PracticeWork
           ) : null}
         </div>
 
-        <div className="p-3 sm:p-4" aria-live="polite">
+        <div
+          id="practice-panel"
+          role="tabpanel"
+          aria-labelledby={activePanel === "output" ? "practice-tab-output" : "practice-tab-data"}
+          className="p-3 sm:p-4"
+          aria-live="polite"
+        >
           {activePanel === "data" ? (
             setupSql ? (
               <SchemaBrowser
@@ -525,7 +544,7 @@ export function PracticeWorkbench({ setups, starterSql, draftKey }: PracticeWork
                   <button
                     type="button"
                     onClick={() => setExperimentPreview(null)}
-                    className="rounded-full border border-[#6b4a0d]/25 bg-white/70 px-2.5 py-1 text-[10.5px] font-extrabold text-[#6b4a0d] transition hover:bg-white"
+                    className="inline-flex min-h-7 items-center rounded-full border border-[#6b4a0d]/25 bg-white/70 px-2.5 py-1 text-[10.5px] font-extrabold text-[#6b4a0d] transition hover:bg-white"
                   >
                     Back to my query
                   </button>

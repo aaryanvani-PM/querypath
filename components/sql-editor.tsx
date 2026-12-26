@@ -81,6 +81,11 @@ export function SqlEditor({
         ...(namespace ? { schema: namespace } : {}),
       }),
       clauseHighlightField,
+      EditorView.contentAttributes.of({
+        "aria-label": ariaLabel,
+        "aria-multiline": "true",
+        spellcheck: "false",
+      }),
     ];
     if (onSelectionChange) {
       list.push(
@@ -93,7 +98,7 @@ export function SqlEditor({
       );
     }
     return list;
-  }, [onSelectionChange, schema]);
+  }, [ariaLabel, onSelectionChange, schema]);
 
   useEffect(() => {
     const view = viewRef.current;

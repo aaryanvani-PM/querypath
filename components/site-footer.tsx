@@ -15,10 +15,10 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-forest-800/70">
           <span>Progress is stored locally on this machine.</span>
-          <Link href="/playground" className="underline decoration-forest-900/25 underline-offset-4 hover:text-forest-900">
+          <Link href="/playground" className="inline-flex min-h-11 items-center underline decoration-forest-900/25 underline-offset-4 hover:text-forest-900 sm:min-h-0">
             Playground
           </Link>
-          <Link href="/certificate" className="underline decoration-forest-900/25 underline-offset-4 hover:text-forest-900">
+          <Link href="/certificate" className="inline-flex min-h-11 items-center underline decoration-forest-900/25 underline-offset-4 hover:text-forest-900 sm:min-h-0">
             Certificate
           </Link>
         </div>

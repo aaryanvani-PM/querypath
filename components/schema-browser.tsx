@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   BarChart3,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -334,7 +335,7 @@ export function SchemaBrowser({
                           const sql = buildSelectedColumnsSql(table.name, selectedColumns);
                           if (sql) applySql(sql, { label: "Query selected columns", view: "table" });
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border border-forest-900 bg-forest-900 px-2.5 py-1 text-[10.5px] font-extrabold text-cream-50 transition hover:bg-forest-800"
+                        className="inline-flex min-h-7 items-center gap-1 rounded-full border border-forest-900 bg-forest-900 px-2.5 py-1 text-[10.5px] font-extrabold text-cream-50 transition hover:bg-forest-800"
                       >
                         <Play className="h-3 w-3" aria-hidden="true" />
                         Query selected columns ({selectedColumns.length})
@@ -349,7 +350,7 @@ export function SchemaBrowser({
                             view: "table",
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-full border border-forest-900/15 bg-white/85 px-2.5 py-1 text-[10.5px] font-extrabold text-forest-900 transition hover:border-forest-900/30 hover:bg-white"
+                        className="inline-flex min-h-7 items-center gap-1 rounded-full border border-forest-900/15 bg-white/85 px-2.5 py-1 text-[10.5px] font-extrabold text-forest-900 transition hover:border-forest-900/30 hover:bg-white"
                       >
                         <Play className="h-3 w-3" aria-hidden="true" />
                         Query this table
@@ -406,7 +407,7 @@ export function SchemaBrowser({
                           { label: "Filter by this value", view: "table" },
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-full bg-forest-900 px-2.5 py-1 text-[10.5px] font-extrabold text-cream-50 transition hover:bg-forest-800"
+                      className="inline-flex min-h-7 items-center gap-1 rounded-full bg-forest-900 px-2.5 py-1 text-[10.5px] font-extrabold text-cream-50 transition hover:bg-forest-800"
                     >
                       <Filter className="h-3 w-3" aria-hidden="true" />
                       Filter by this value
@@ -419,7 +420,7 @@ export function SchemaBrowser({
                           view: "chart",
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-full border border-forest-900/15 bg-white px-2.5 py-1 text-[10.5px] font-extrabold text-forest-900 transition hover:border-forest-900/30"
+                      className="inline-flex min-h-7 items-center gap-1 rounded-full border border-forest-900/15 bg-white px-2.5 py-1 text-[10.5px] font-extrabold text-forest-900 transition hover:border-forest-900/30"
                     >
                       <BarChart3 className="h-3 w-3" aria-hidden="true" />
                       Chart distribution of {selectedCell.column}
@@ -427,7 +428,7 @@ export function SchemaBrowser({
                     <button
                       type="button"
                       onClick={() => setSelectedCell(null)}
-                      className="ml-auto rounded-full px-2 py-1 text-[10.5px] font-bold text-forest-700/75 transition hover:bg-forest-900/8 hover:text-forest-950"
+                      className="ml-auto inline-flex min-h-7 items-center rounded-full px-2.5 py-1 text-[10.5px] font-bold text-forest-700/75 transition hover:bg-forest-900/8 hover:text-forest-950"
                     >
                       Clear
                     </button>
@@ -448,13 +449,26 @@ export function SchemaBrowser({
                               className="whitespace-nowrap border-b border-forest-900/12 px-2.5 py-1.5 align-bottom"
                             >
                               <span className="flex items-center gap-1">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleColumn(column.name)}
+                                <button
+                                  type="button"
+                                  role="checkbox"
+                                  aria-checked={checked}
                                   aria-label={`Select ${column.name} column`}
-                                  className="h-3 w-3 shrink-0 accent-[#10291d]"
-                                />
+                                  onClick={() => toggleColumn(column.name)}
+                                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition hover:bg-forest-900/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700"
+                                >
+                                  <span
+                                    className={cn(
+                                      "flex h-3.5 w-3.5 items-center justify-center rounded-[4px] border transition",
+                                      checked
+                                        ? "border-forest-900 bg-forest-900 text-lime-300"
+                                        : "border-forest-900/30 bg-white",
+                                    )}
+                                    aria-hidden="true"
+                                  >
+                                    {checked ? <Check className="h-2.5 w-2.5" strokeWidth={4} /> : null}
+                                  </span>
+                                </button>
                                 {column.pk ? (
                                   <KeyRound
                                     className="h-3 w-3 shrink-0 text-gold-500"
@@ -471,7 +485,7 @@ export function SchemaBrowser({
                                         ? ", descending"
                                         : ""
                                   }`}
-                                  className="inline-flex items-center gap-1 rounded font-mono text-[11px] font-bold text-forest-950 transition hover:text-forest-700"
+                                  className="inline-flex min-h-6 items-center gap-1 rounded font-mono text-[11px] font-bold text-forest-950 transition hover:text-forest-700"
                                 >
                                   <span>{column.name}</span>
                                   {activeSort === "asc" ? (
@@ -496,7 +510,7 @@ export function SchemaBrowser({
                                     }
                                     aria-label={`Chart distribution of ${column.name}`}
                                     title={`Chart distribution of ${column.name}`}
-                                    className="rounded-full p-0.5 text-forest-700/55 transition hover:bg-forest-900/8 hover:text-forest-950"
+                                    className="flex h-6 w-6 items-center justify-center rounded-full text-forest-700/55 transition hover:bg-forest-900/8 hover:text-forest-950"
                                   >
                                     <BarChart3 className="h-3 w-3" aria-hidden="true" />
                                   </button>
@@ -574,7 +588,7 @@ export function SchemaBrowser({
                                       : `${formatCell(cell)} — click for cell actions`
                                   }
                                   className={cn(
-                                    "max-w-[220px] cursor-pointer truncate whitespace-nowrap px-2.5 py-1 font-mono text-[11.5px] text-forest-950 transition hover:bg-lime-200/50",
+                                    "max-w-[220px] cursor-pointer truncate whitespace-nowrap px-2.5 py-1.5 font-mono text-[11.5px] text-forest-950 transition hover:bg-lime-200/50",
                                     typeof cell === "number" && "text-right tabular-nums",
                                     isSelected &&
                                       "bg-lime-200/70 shadow-[inset_0_0_0_1.5px_#7aa52f]",
@@ -617,7 +631,7 @@ export function SchemaBrowser({
                         onClick={() => goToPage(safePage - 1)}
                         disabled={safePage <= 0}
                         aria-label="Previous page"
-                        className="inline-flex items-center gap-0.5 rounded-full border border-forest-900/15 bg-white/85 px-2 py-0.5 text-[10.5px] font-bold text-forest-900 transition hover:border-forest-900/30 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex min-h-7 items-center gap-0.5 rounded-full border border-forest-900/15 bg-white/85 px-2.5 py-0.5 text-[10.5px] font-bold text-forest-900 transition hover:border-forest-900/30 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <ChevronLeft className="h-3 w-3" aria-hidden="true" />
                         Prev
@@ -630,7 +644,7 @@ export function SchemaBrowser({
                         onClick={() => goToPage(safePage + 1)}
                         disabled={safePage >= pageCount - 1}
                         aria-label="Next page"
-                        className="inline-flex items-center gap-0.5 rounded-full border border-forest-900/15 bg-white/85 px-2 py-0.5 text-[10.5px] font-bold text-forest-900 transition hover:border-forest-900/30 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex min-h-7 items-center gap-0.5 rounded-full border border-forest-900/15 bg-white/85 px-2.5 py-0.5 text-[10.5px] font-bold text-forest-900 transition hover:border-forest-900/30 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Next
                         <ChevronRight className="h-3 w-3" aria-hidden="true" />

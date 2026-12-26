@@ -25,7 +25,7 @@ export function ClauseFlow({ sql, className }: ClauseFlowProps) {
   return (
     <div className={cn("border-t border-white/8 bg-white/[0.03] px-3 py-2.5 sm:px-4", className)}>
       <div className="scroll-slim flex items-center gap-2 overflow-x-auto pb-0.5">
-        <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cream-100/45">
+        <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cream-100/60">
           Clause flow
         </span>
         <ol className="flex items-center gap-0.5" aria-label="SQL clause order">
@@ -40,7 +40,7 @@ export function ClauseFlow({ sql, className }: ClauseFlowProps) {
                 aria-pressed={focused === clause.key}
                 title={clause.role}
                 className={cn(
-                  "shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide transition",
+                  "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide transition",
                   clause.present
                     ? "border-lime-400/35 bg-lime-400/15 text-lime-300 hover:bg-lime-400/25"
                     : "border-white/10 text-cream-100/30 hover:border-white/20 hover:text-cream-100/60",

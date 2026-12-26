@@ -93,7 +93,7 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
       <nav aria-label="Breadcrumb">
         <Link
           href={`/units/${unit.slug}`}
-          className="inline-flex items-center gap-1.5 rounded-full text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/85 transition hover:text-forest-950"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Unit {unit.number} · {unit.title}
@@ -181,7 +181,7 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start">
         {/* Task rail */}
-        <aside className={cn(CARD, "p-3 lg:sticky lg:top-24")}>
+        <div className={cn(CARD, "min-w-0 p-3 lg:sticky lg:top-24")}>
           <p className="px-2 pb-2 pt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-forest-700/75">
             Project steps
           </p>
@@ -269,7 +269,7 @@ export function ProjectPlayer({ project, unit, quiz }: ProjectPlayerProps) {
               );
             })}
           </div>
-        </aside>
+        </div>
 
         {/* Main panel */}
         <div className="min-w-0">

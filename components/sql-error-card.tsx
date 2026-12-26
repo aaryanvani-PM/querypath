@@ -80,7 +80,7 @@ export function SqlErrorCard({
                   type="button"
                   onClick={() => onApplyFix(fix.sql, fix.label)}
                   title={fix.explanation}
-                  className="rounded-full border border-forest-900/20 bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-forest-950 transition hover:border-forest-900/40 hover:bg-white"
+                  className="inline-flex min-h-7 items-center rounded-full border border-forest-900/20 bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-forest-950 transition hover:border-forest-900/40 hover:bg-white"
                 >
                   {fix.label}
                 </button>
@@ -91,7 +91,7 @@ export function SqlErrorCard({
           {children ? <div className="mt-1.5 text-sm leading-relaxed text-forest-900">{children}</div> : null}
 
           <details className="mt-2">
-            <summary className="cursor-pointer text-[11px] font-bold text-forest-700/80 hover:text-forest-950">
+            <summary className="inline-flex min-h-7 cursor-pointer items-center text-[11px] font-bold text-forest-700/80 hover:text-forest-950">
               Raw SQLite message
             </summary>
             <pre className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-forest-950 px-3 py-2.5 font-mono text-xs leading-relaxed text-coral-300">
@@ -160,7 +160,7 @@ export function SqlErrorCardRaw({
               type="button"
               onClick={() => onApplyFix(fix.sql, fix.label)}
               title={fix.explanation}
-              className="rounded-full border border-forest-900/20 bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-forest-950 transition hover:border-forest-900/40 hover:bg-white"
+              className="inline-flex min-h-7 items-center rounded-full border border-forest-900/20 bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-forest-950 transition hover:border-forest-900/40 hover:bg-white"
             >
               {fix.label}
             </button>

@@ -472,3 +472,55 @@ test.describe.serial("QueryPath static export (GitHub Pages mode)", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("static mobile and accessibility regressions", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("mobile navigation is named, playground fits, hints render, and empty results keep columns", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
+
+    await page.goto(`${BASE}/`);
+    const banner = page.getByRole("banner");
+    for (const name of ["Path", "Playground", "Certificate"]) {
+      const link = banner.getByRole("link", { name, exact: true });
+      await expect(link).toHaveCount(1);
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.goto(`${BASE}/playground`);
+    await page.waitForTimeout(1200);
+    const widths = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      inner: window.innerWidth,
+    }));
+    expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+
+    await setEditorSql(page, "SELECT title, price FROM books WHERE 1 = 0;");
+    await page.getByRole("button", { name: "Run query", exact: true }).click();
+    const results = page.getByRole("region", { name: "Query results" });
+    await expect(results.getByRole("columnheader", { name: "title", exact: true })).toBeVisible();
+    await expect(results.getByRole("columnheader", { name: "price", exact: true })).toBeVisible();
+    await expect(results.getByText("The result set has 0 rows.")).toBeVisible();
+
+    const lesson = getLessonBySlug("databases-tables-and-keys");
+    if (!lesson) throw new Error("Missing lesson");
+    const sqlIndex = lesson.steps.findIndex((item) => item.kind === "sql");
+    await page.goto(`${BASE}/lessons/${lesson.slug}`);
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(sqlIndex).click();
+    await page.getByRole("button", { name: "Hint", exact: true }).click();
+    await expect(page.getByText("<code>", { exact: false })).toHaveCount(0);
+    await expect(page.locator("ol code", { hasText: "*" }).first()).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+
+    const notFound = await page.goto(`${BASE}/definitely-not-a-page`);
+    expect(notFound?.status()).toBe(404);
+    await expect(page).toHaveTitle(/Page not found/);
+  });
+});

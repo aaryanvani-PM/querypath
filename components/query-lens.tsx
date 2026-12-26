@@ -63,7 +63,7 @@ export function QueryLens({
       className={cn("border-t border-white/8 bg-white/[0.03] px-3 py-2.5 sm:px-4", className)}
     >
       <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5">
-        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cream-100/45">
+        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cream-100/65">
           <ScanSearch className="h-3 w-3 text-lime-300/80" aria-hidden="true" />
           Query Lens
           {inspecting && hasPipeline ? (
@@ -102,7 +102,7 @@ export function QueryLens({
                   title={group.role}
                   data-stage={group.key}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400",
+                    "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400",
                     focused
                       ? "border-lime-300 bg-lime-400/25 text-lime-200 ring-2 ring-lime-400/50"
                       : "border-lime-400/35 bg-lime-400/15 text-lime-300 hover:bg-lime-400/25",
@@ -126,7 +126,7 @@ export function QueryLens({
           })}
         </ol>
       ) : parsed.kind === "empty" ? (
-        <p className="mt-1.5 text-[11px] font-semibold text-cream-100/45">
+        <p className="mt-1.5 text-[11px] font-semibold text-cream-100/65">
           Write a SELECT statement to see its clause pipeline and row counts.
         </p>
       ) : null}
@@ -144,7 +144,7 @@ export function QueryLens({
 
       {showExperiments ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/8 pt-2">
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cream-100/45">
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cream-100/65">
             <FlaskConical className="h-3 w-3 text-gold-400/90" aria-hidden="true" />
             What if?
           </span>
@@ -158,7 +158,7 @@ export function QueryLens({
                   aria-pressed={active}
                   title={experiment.description}
                   className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400",
+                    "inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400",
                     active
                       ? "border-gold-400 bg-gold-400/25 text-gold-200"
                       : "border-white/15 bg-white/5 text-cream-100/80 hover:border-gold-400/50 hover:text-cream-50",
@@ -170,7 +170,7 @@ export function QueryLens({
                   <button
                     type="button"
                     onClick={() => onUseExperiment(experiment)}
-                    className="rounded-full bg-lime-400 px-2.5 py-0.5 text-[10.5px] font-extrabold text-forest-950 transition hover:bg-lime-300"
+                    className="inline-flex min-h-7 items-center rounded-full bg-lime-400 px-2.5 py-1 text-[10.5px] font-extrabold text-forest-950 transition hover:bg-lime-300"
                   >
                     Use this query
                   </button>

@@ -74,7 +74,7 @@ export function UnitView({ unit, totalUnits, nextUnit }: UnitViewProps) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="text-xs font-extrabold uppercase tracking-[0.14em] text-forest-700/80">
-        <Link href="/" className="inline-flex items-center gap-1.5 rounded-full transition hover:text-forest-950">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 rounded-full transition hover:text-forest-950">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Your path
         </Link>
@@ -381,12 +381,12 @@ export function UnitView({ unit, totalUnits, nextUnit }: UnitViewProps) {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm">
         <span className={CHIP}>Unit {unit.number} · {unit.title}</span>
         {nextUnit ? (
-          <Link href={`/units/${nextUnit.slug}`} className="inline-flex items-center gap-1.5 font-extrabold text-forest-900 hover:underline">
+          <Link href={`/units/${nextUnit.slug}`} className="inline-flex min-h-11 items-center gap-1.5 font-extrabold text-forest-900 hover:underline sm:min-h-0">
             Next unit: {nextUnit.title}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         ) : (
-          <Link href="/certificate" className="inline-flex items-center gap-1.5 font-extrabold text-forest-900 hover:underline">
+          <Link href="/certificate" className="inline-flex min-h-11 items-center gap-1.5 font-extrabold text-forest-900 hover:underline sm:min-h-0">
             Finish at your certificate
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>

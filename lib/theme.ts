@@ -14,12 +14,12 @@ export type AccentTheme = {
 };
 
 export const ACCENTS: Record<UnitAccent, AccentTheme> = {
-  lime: { base: "#c2ec5f", soft: "#eef9d3", strong: "#5c8a1d", ink: "#1e3b0c", border: "#b6de52" },
-  coral: { base: "#f19575", soft: "#fdeae2", strong: "#c25532", ink: "#4b1d0e", border: "#f0b5a0" },
-  sky: { base: "#7fc3e2", soft: "#e4f3fb", strong: "#277da6", ink: "#0d3247", border: "#a7d7ec" },
-  gold: { base: "#e9bd5e", soft: "#fbf1d8", strong: "#a77717", ink: "#463108", border: "#edcf88" },
+  lime: { base: "#c2ec5f", soft: "#eef9d3", strong: "#497415", ink: "#1e3b0c", border: "#b6de52" },
+  coral: { base: "#f19575", soft: "#fdeae2", strong: "#a84325", ink: "#4b1d0e", border: "#f0b5a0" },
+  sky: { base: "#7fc3e2", soft: "#e4f3fb", strong: "#1f6a8f", ink: "#0d3247", border: "#a7d7ec" },
+  gold: { base: "#e9bd5e", soft: "#fbf1d8", strong: "#855d0f", ink: "#463108", border: "#edcf88" },
   violet: { base: "#a78fe0", soft: "#efe9fb", strong: "#6b51bb", ink: "#2a1a55", border: "#c3b3ea" },
-  mint: { base: "#74d4b2", soft: "#e1f6ef", strong: "#22876a", ink: "#0d3a2d", border: "#9de2ca" },
+  mint: { base: "#74d4b2", soft: "#e1f6ef", strong: "#1a6e56", ink: "#0d3a2d", border: "#9de2ca" },
 };
 
 export function accentFor(accent: UnitAccent): AccentTheme {

@@ -302,6 +302,14 @@ describe("runQuery", () => {
       executionMs: expect.any(Number),
     });
   });
+
+  it("keeps column metadata for a SELECT that matches zero rows", () => {
+    const result = runQuery(SQL, PRODUCTS_SETUP, "SELECT name, price FROM products WHERE 1 = 0;");
+    expect(result.columns).toEqual(["name", "price"]);
+    expect(result.rows).toEqual([]);
+    expect(result.rowCount).toBe(0);
+    expect(result.truncated).toBe(false);
+  });
 });
 
 describe("getSchema", () => {

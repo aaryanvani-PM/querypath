@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -42,6 +42,19 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  const resetTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const confirmResetRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (confirmingReset) confirmResetRef.current?.focus();
+  }, [confirmingReset]);
+
+  const cancelReset = useCallback(() => {
+    if (resetting) return;
+    setConfirmingReset(false);
+    setResetError(null);
+    window.requestAnimationFrame(() => resetTriggerRef.current?.focus());
+  }, [resetting]);
 
   const handleReset = async () => {
     setResetting(true);
@@ -144,7 +157,7 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
         </div>
 
         {/* Progress card */}
-        <aside className={cn(CARD, "relative overflow-hidden p-6 sm:p-7")}>
+        <div className={cn(CARD, "relative overflow-hidden p-6 sm:p-7")}>
           <div
             className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-lime-300/45 blur-3xl"
             aria-hidden="true"
@@ -213,7 +226,7 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
               </Link>
             </div>
           </div>
-        </aside>
+        </div>
       </section>
 
       {/* Path */}
@@ -282,30 +295,41 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
             Export JSON
           </ExportProgressButton>
           {confirmingReset ? (
-            <>
-              <span className="font-bold text-forest-950">Clear all progress?</span>
+            <div
+              role="alertdialog"
+              aria-labelledby="reset-confirm-text"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  cancelReset();
+                }
+              }}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span id="reset-confirm-text" className="font-bold text-forest-950">
+                Clear all progress?
+              </span>
               <button
+                ref={confirmResetRef}
                 type="button"
                 onClick={handleReset}
                 disabled={resetting}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#9f2d20] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#842418] disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#9f2d20] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#842418] disabled:opacity-60"
               >
                 {resetting ? "Resetting…" : "Yes, reset"}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setConfirmingReset(false);
-                  setResetError(null);
-                }}
+                onClick={cancelReset}
                 disabled={resetting}
-                className={cn(BTN_GHOST, "px-3.5 py-2 text-[11px]")}
+                className={cn(BTN_GHOST, "min-h-9 px-3.5 py-2 text-[11px]")}
               >
                 Cancel
               </button>
-            </>
+            </div>
           ) : (
             <button
+              ref={resetTriggerRef}
               type="button"
               onClick={() => {
                 setConfirmingReset(true);

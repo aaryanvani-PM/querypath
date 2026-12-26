@@ -685,3 +685,105 @@ test.describe.serial("QueryPath platform", () => {
     await expect(page.locator(".print-area")).toHaveCount(0);
   });
 });
+
+test.describe("UAT mobile and accessibility regressions", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("mobile layout, accessible names, hints, zero-row results, and keyboard patterns", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
+
+    // Header and footer links are named and comfortably tappable on a phone.
+    await page.goto("/");
+    const banner = page.getByRole("banner");
+    for (const name of ["QueryPath home", "Path", "Playground", "Certificate"]) {
+      const link = banner.getByRole("link", { name, exact: true });
+      await expect(link).toHaveCount(1);
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    const footerLink = page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: "Playground", exact: true });
+    const footerBox = await footerLink.boundingBox();
+    expect(footerBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    // Reset confirmation is an alertdialog: focuses confirm, cancels on Escape, restores focus.
+    const resetTrigger = page.getByRole("button", { name: "Reset progress", exact: true });
+    await resetTrigger.click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Yes, reset", exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(resetTrigger).toBeFocused();
+
+    // Playground no longer overflows horizontally at 390px.
+    await page.goto("/playground");
+    await page.waitForTimeout(1200);
+    const widths = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      inner: window.innerWidth,
+    }));
+    expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+
+    // Zero-row SELECT statements keep their columns and render an empty result grid.
+    await setEditorSql(page, "SELECT title, price FROM books WHERE 1 = 0;");
+    await page.getByRole("button", { name: "Run query", exact: true }).click();
+    const results = page.getByRole("region", { name: "Query results" });
+    await expect(results.getByRole("columnheader", { name: "title", exact: true })).toBeVisible();
+    await expect(results.getByRole("columnheader", { name: "price", exact: true })).toBeVisible();
+    await expect(results.getByText("The result set has 0 rows.")).toBeVisible();
+    await expect(results.getByText(/0 rows · \d+ ms/)).toBeVisible();
+    await expect(page.locator(".cm-content").first()).toHaveAccessibleName(/SQL editor/i);
+
+    // Lesson SQL step: hints render inline code, solution can be applied, tabs and radios use arrows.
+    const lesson = getLessonBySlug("databases-tables-and-keys");
+    if (!lesson) throw new Error("Missing lesson");
+    const sqlIndex = lesson.steps.findIndex((item) => item.kind === "sql");
+    await page.goto(`/lessons/${lesson.slug}`);
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(sqlIndex).click();
+    await page.getByRole("button", { name: "Hint", exact: true }).click();
+    await expect(page.getByText("The starter uses", { exact: false })).toBeVisible();
+    await expect(page.getByText("<code>", { exact: false })).toHaveCount(0);
+    await expect(page.locator("ol code", { hasText: "*" }).first()).toBeVisible();
+
+    const panelTabs = page.getByRole("tablist", { name: "Workbench panel" }).getByRole("tab");
+    await panelTabs.first().focus();
+    await page.keyboard.press("ArrowRight");
+    const dataTab = page.getByRole("tab", { name: "Data", exact: true });
+    await expect(dataTab).toBeFocused();
+    await expect(dataTab).toHaveAttribute("aria-selected", "true");
+    await expect(dataTab).toHaveAttribute("aria-controls", "workbench-panel");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: "Output", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await page.getByRole("button", { name: /Solution/ }).first().click();
+    await page.getByRole("button", { name: "Use solution", exact: true }).click();
+    await expect(page.locator(".cm-content").first()).toContainText("SELECT title, genre, price");
+    await expect(page.getByText(/Ran in \d+ ms/).first()).toBeVisible();
+
+    const choiceIndex = lesson.steps.findIndex((item) => item.kind === "choice");
+    await page.locator('nav[aria-label="Lesson steps"] button').nth(choiceIndex).click();
+    const radios = page.getByRole("radiogroup", { name: "Answer options" }).getByRole("radio");
+    await radios.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(radios.nth(1)).toBeFocused();
+    await expect(radios.nth(1)).toHaveAttribute("aria-checked", "true");
+    await expect(radios.first()).toHaveAttribute("tabindex", "-1");
+
+    expect(consoleErrors).toEqual([]);
+
+    // Unknown routes return 404 with their own document title.
+    const notFound = await page.goto("/definitely-not-a-page");
+    expect(notFound?.status()).toBe(404);
+    await expect(page).toHaveTitle(/Page not found/);
+  });
+});

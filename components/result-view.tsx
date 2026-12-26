@@ -34,11 +34,11 @@ type ResultViewProps = {
 };
 
 const VIEW_BTN =
-  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] transition";
+  "inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] transition";
 const CHIP_BTN =
-  "rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700";
+  "inline-flex min-h-7 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700";
 const SELECT_CLASS =
-  "rounded-full border border-forest-900/15 bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-forest-950";
+  "min-h-7 rounded-full border border-forest-900/15 bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-forest-950";
 
 const CHART_TYPES: ChartType[] = ["bar", "line", "scatter", "kpi"];
 

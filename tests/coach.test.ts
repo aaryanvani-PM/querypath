@@ -126,13 +126,33 @@ describe("coachSqlError", () => {
   it("coaches syntax errors and fixes a trailing comma before FROM", () => {
     const coach = coachSqlError('near "FROM": syntax error', "SELECT title,\nFROM books;", SCHEMA);
     expect(coach.title).toBe("Syntax error near FROM");
-    expect(coach.detail).toContain("trailing comma");
+    expect(coach.detail).toBe("SQLite stopped at “FROM”.");
+    expect(coach.tips.join(" ")).toContain("trailing comma");
+    // The detail sentence stays short; the guidance is not repeated twice.
+    expect(coach.detail).not.toContain("trailing comma");
     expect(coach.fixes[0].label).toBe("Remove trailing comma");
     expect(coach.fixes[0].sql).toBe("SELECT title\nFROM books;");
 
     const other = coachSqlError('near "WHERE": syntax error', "SELECT * FROM books WHERE;", SCHEMA);
     expect(other.fixes).toEqual([]);
-    expect(other.tips.length).toBeGreaterThan(0);
+    expect(other.tips.join(" ")).toContain("WHERE");
+  });
+
+  it("offers a one-click keyword fix for misspelled keywords", () => {
+    const typo = coachSqlError('near "SELEC": syntax error', "SELEC title FROM books;", SCHEMA);
+    expect(typo.title).toBe("Syntax error near SELEC");
+    expect(typo.detail).toBe("SQLite stopped at “SELEC”.");
+    expect(typo.tips[0]).toContain("SELECT");
+    expect(typo.fixes).toHaveLength(1);
+    expect(typo.fixes[0].label).toBe("Use SELECT");
+    expect(typo.fixes[0].sql).toBe("SELECT title FROM books;");
+
+    const joined = coachSqlError('near "FORM": syntax error', "SELECT title FORM books;", SCHEMA);
+    expect(joined.fixes.some((fix) => fix.label === "Use FROM" && fix.sql === "SELECT title FROM books;")).toBe(true);
+
+    // Unrelated identifiers should not be rewritten into keywords.
+    const identifier = coachSqlError('near "book": syntax error', "SELECT * FROM book;", SCHEMA);
+    expect(identifier.fixes).toEqual([]);
   });
 
   it("coaches incomplete input and constraint failures", () => {

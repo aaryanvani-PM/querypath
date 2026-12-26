@@ -16,15 +16,31 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
-/** Execute SQL and return the final result set produced by sql.js. */
+/**
+ * Execute SQL and return the final result set produced by sql.js.
+ *
+ * `Database.exec()` drops result sets with zero rows, which makes a valid
+ * `SELECT … WHERE 1 = 0` look like a statement with no result set. Stepping
+ * through statements keeps the column metadata so the UI can still render the
+ * result grid for an empty result.
+ */
 export function execSql(db: Database, sql: string): QueryResult {
-  const results = db.exec(sql);
-  if (results.length === 0) return { columns: [], rows: [] };
-  const last = results[results.length - 1];
-  return {
-    columns: last.columns,
-    rows: last.values as SqlValue[][],
-  };
+  let last: QueryResult | null = null;
+  for (const statement of db.iterateStatements(sql)) {
+    try {
+      const columns = statement.getColumnNames();
+      const rows: SqlValue[][] = [];
+      while (statement.step()) {
+        rows.push(statement.get() as SqlValue[]);
+      }
+      if (columns.length > 0) {
+        last = { columns, rows };
+      }
+    } finally {
+      statement.free();
+    }
+  }
+  return last ?? { columns: [], rows: [] };
 }
 
 function decimalPlaces(tolerance: number): number {
