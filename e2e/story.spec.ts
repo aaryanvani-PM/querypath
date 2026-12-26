@@ -159,9 +159,9 @@ test.describe.serial("Story pilot: Neighborhood Cafés (platform)", () => {
     await board.getByRole("button", { name: "Try AND (both true)" }).click();
     await expect(board).toContainText("7 / 14 pass");
 
-    // Clicking a Data cue column pill opens Schema explorer highlighted on rating.
+    // Clicking a Data cue column pill opens Data (schema) explorer highlighted on rating.
     await stage.getByTestId("story-cue").getByRole("button", { name: "rating" }).click();
-    await expect(page.getByRole("tab", { name: "Schema", selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Data", selected: true })).toBeVisible();
     await expect(page.locator('th[data-highlighted="true"]')).toContainText("rating");
 
     // Solving reveals the Verified stamp and after-beats.

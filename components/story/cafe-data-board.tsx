@@ -154,7 +154,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                       {cafe.has_wifi === 1 ? (
                         <Wifi className="h-3 w-3 text-[#1a6e56]" aria-label="Has Wi-Fi" />
                       ) : (
-                        <WifiOff className="h-3 w-3 text-forest-700/35" aria-label="No Wi-Fi" />
+                        <WifiOff className="h-3 w-3 text-forest-700" aria-label="No Wi-Fi" />
                       )}
                     </span>
                   </li>
@@ -217,7 +217,12 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
             : "With AND, only cafés that pass both checks make the remote-work shortlist — 7 cafés total."}
         </p>
 
-        <div className="grid max-h-[205px] grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Cafés filter preview"
+          className="grid max-h-[205px] grid-cols-1 gap-1.5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:grid-cols-2"
+        >
           {ranked.map((cafe) => {
             const ok = passes(cafe);
             const isTrap =
@@ -232,7 +237,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                     ? "border-coral-500/60 bg-coral-300/20 text-forest-950"
                     : ok
                       ? "border-lime-500/50 bg-lime-200/30 text-forest-950"
-                      : "border-forest-900/10 bg-white/55 text-forest-700/55 line-through",
+                      : "border-forest-900/15 bg-white/85 text-forest-800 line-through",
                 )}
               >
                 <div className="min-w-0">
@@ -254,7 +259,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                 {ok ? (
                   <Check className={cn("h-3.5 w-3.5 shrink-0", isTrap ? "text-[#9f2d20]" : "text-[#1a6e56]")} aria-hidden="true" />
                 ) : (
-                  <X className="h-3.5 w-3.5 shrink-0 text-forest-700/40" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5 shrink-0 text-forest-700" aria-hidden="true" />
                 )}
               </div>
             );
@@ -345,7 +350,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                       ? "border-[#4f8799]/50 bg-[#e4f3fb] font-bold text-[#0d3247]"
                       : isEdge && t2Range === "starter"
                         ? "border-coral-500/60 bg-coral-300/20 text-forest-950"
-                        : "border-forest-900/8 bg-cream-50/70 text-forest-700/55",
+                        : "border-forest-900/12 bg-cream-50/90 text-forest-800",
                   )}
                 >
                   <span className="truncate">{cafe.name}</span>
@@ -417,7 +422,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                     "rounded-full px-2 py-0.5 font-sans text-[10.5px] font-extrabold transition-all",
                     t3Translated
                       ? "bg-lime-200/80 text-forest-950"
-                      : "bg-forest-900/6 text-forest-700/45",
+                      : "bg-forest-900/10 text-forest-800",
                   )}
                 >
                   {t3Translated ? PRICE_LABEL[cafe.price_tier] ?? cafe.price_tier : "???"}
@@ -517,7 +522,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                     ? "border-coral-500/60 bg-coral-300/20 text-forest-950"
                     : ok
                       ? "border-lime-500/50 bg-lime-200/35 text-forest-950"
-                      : "border-forest-900/10 bg-white/55 text-forest-700/55 line-through",
+                      : "border-forest-900/15 bg-white/85 text-forest-800 line-through",
                 )}
               >
                 <div className="min-w-0">
@@ -531,7 +536,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                 {ok ? (
                   <Check className={cn("h-3.5 w-3.5 shrink-0", warn ? "text-[#9f2d20]" : "text-[#1a6e56]")} aria-hidden="true" />
                 ) : (
-                  <X className="h-3.5 w-3.5 shrink-0 text-forest-700/40" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5 shrink-0 text-forest-700" aria-hidden="true" />
                 )}
               </div>
             );
@@ -613,7 +618,7 @@ export function CafeDataBoard({ beatId, solved = false }: CafeDataBoardProps) {
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-[11.5px] transition-all",
                   cut
-                    ? "border-dashed border-forest-900/15 bg-white/45 text-forest-700/55 line-through"
+                    ? "border-dashed border-forest-900/20 bg-white/80 text-forest-800 line-through"
                     : "border-forest-900/12 bg-white/95 text-forest-950",
                   !cut && index === 0 && t5Sort === "seats" && solved && "border-lime-500/60 bg-lime-200/35",
                 )}

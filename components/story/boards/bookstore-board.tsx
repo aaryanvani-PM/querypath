@@ -154,7 +154,7 @@ export function BookstoreDataBoard({ beatId }: DataBoardProps) {
                   <td className="px-2.5 py-1.5 font-bold">3</td>
                   <td className="px-2.5 py-1.5 font-sans font-semibold">Tessa Lin</td>
                   <td className="px-2.5 py-1.5 text-forest-700">tessa@readwell.example</td>
-                  <td className="px-2.5 py-1.5 font-sans text-forest-700/60">NULL</td>
+                  <td className="px-2.5 py-1.5 font-sans text-forest-800">NULL</td>
                   <td className="px-2.5 py-1.5">0</td>
                 </tr>
               </tbody>
@@ -209,7 +209,12 @@ export function BookstoreDataBoard({ beatId }: DataBoardProps) {
             {priceScope === "all" ? "10 changed (7 wrong!)" : "3 changed"}
           </span>
         </div>
-        <div className="grid max-h-[195px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Books price update preview"
+          className="grid max-h-[195px] gap-1.5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:grid-cols-2"
+        >
           {books.map((book) => {
             const isTech = book.genre === "Technology";
             const affected = priceScope === "all" || isTech;
@@ -284,7 +289,12 @@ export function BookstoreDataBoard({ beatId }: DataBoardProps) {
             {removed.length} archived · {kept} kept
           </span>
         </div>
-        <div className="grid max-h-[195px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Orders archive preview"
+          className="grid max-h-[195px] gap-1.5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:grid-cols-2"
+        >
           {orders.map((order) => {
             const isDeleted =
               archiveCutoff === "feb01" ? order.order_date < cutoff : order.order_date <= cutoff;
@@ -297,7 +307,7 @@ export function BookstoreDataBoard({ beatId }: DataBoardProps) {
                   missedJan
                     ? "border-coral-500/60 bg-coral-300/20 font-bold text-[#7d2c19]"
                     : isDeleted
-                      ? "border-dashed border-forest-900/20 bg-cream-100/70 text-forest-700/60 line-through"
+                      ? "border-dashed border-forest-900/25 bg-cream-100/90 text-forest-800 line-through"
                       : "border-lime-500/50 bg-lime-200/30 text-forest-950",
                 )}
               >
@@ -325,7 +335,12 @@ export function BookstoreDataBoard({ beatId }: DataBoardProps) {
         </p>
         <span className="text-[11px] font-semibold text-forest-700">Live SQLite rows</span>
       </div>
-      <div className="grid max-h-[195px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Readwell catalog preview"
+        className="grid max-h-[195px] gap-1.5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:grid-cols-2"
+      >
         {books.map((book) => (
           <div
             key={book.book_id}

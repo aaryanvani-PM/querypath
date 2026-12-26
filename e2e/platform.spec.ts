@@ -29,7 +29,7 @@ function waitForStepSaved(page: Page) {
 
 async function expectStepHeading(page: Page, step: Step) {
   await expect(
-    page.getByRole("heading", { name: step.title, level: 2, exact: true }),
+    page.locator("article").getByRole("heading", { name: step.title, level: 2, exact: true }),
   ).toBeVisible();
 }
 

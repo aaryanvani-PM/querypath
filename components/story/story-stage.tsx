@@ -413,7 +413,7 @@ export function StoryStage({
           if (!last) goNext();
         }}
         className={cn(
-          "relative aspect-[16/9] min-h-[300px] w-full overflow-hidden bg-forest-950 sm:min-h-[350px] lg:max-h-[430px]",
+          "relative aspect-[16/9] min-h-[360px] w-full overflow-hidden bg-forest-950 sm:min-h-[350px] lg:max-h-[430px]",
           !last && "cursor-pointer",
         )}
       >
@@ -638,7 +638,7 @@ export function StoryStage({
                 onClick={() => goToLine(index)}
                 aria-label={`Go to line ${index + 1}`}
                 aria-current={index === safeIndex ? "step" : undefined}
-                className="inline-flex min-h-6 min-w-5 items-center justify-center rounded-full"
+                className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full"
               >
                 <span
                   className={cn(
@@ -741,7 +741,8 @@ export function StoryStage({
             className={cn(
               CTRL_BTN,
               "px-2.5 text-[10.5px]",
-              showTranscript && "border-forest-950 bg-forest-900 text-cream-50",
+              showTranscript &&
+                "border-forest-950 bg-forest-900 text-cream-50 hover:border-forest-950 hover:bg-forest-800",
             )}
           >
             <FileText className="h-3 w-3" aria-hidden="true" />
@@ -757,10 +758,10 @@ export function StoryStage({
               className={cn(
                 CTRL_BTN,
                 showClarify
-                  ? "border-forest-950 bg-[#f4dc9c] text-forest-950"
+                  ? "border-forest-950 bg-[#f4dc9c] text-forest-950 hover:bg-[#ecd084]"
                   : selectedClarify?.correct
-                    ? "border-forest-950 bg-lime-200/80 text-forest-950"
-                    : "border-forest-950/30 bg-[#fff9e8]",
+                    ? "border-forest-950 bg-lime-200/80 text-forest-950 hover:bg-lime-200"
+                    : "border-forest-950/30 bg-[#fff9e8] hover:bg-[#f6ebd4]",
               )}
             >
               <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -777,8 +778,8 @@ export function StoryStage({
               className={cn(
                 CTRL_BTN,
                 showData
-                  ? "border-forest-950 bg-forest-900 text-lime-300"
-                  : "border-forest-950/30 bg-[#fff9e8]",
+                  ? "border-forest-950 bg-forest-900 text-lime-300 hover:border-forest-950 hover:bg-forest-800"
+                  : "border-forest-950/30 bg-[#fff9e8] hover:bg-[#f6ebd4]",
               )}
             >
               <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
