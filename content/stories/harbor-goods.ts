@@ -5,6 +5,7 @@ const SHARED_CAST: StoryCharacter[] = [
     id: "nina",
     name: "Nina Alvarez",
     role: "VP of Operations, Harbor Goods",
+    avatar: "/stories/harbor-goods/portrait-nina.jpg",
     tone: { strong: "#8c3c27", soft: "#fbe9e4", ink: "#471c11" },
     look: {
       skin: "#d2966c",
