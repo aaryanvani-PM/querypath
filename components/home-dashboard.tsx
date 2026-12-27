@@ -33,6 +33,7 @@ import { useProgress } from "./progress-provider";
 import { ExportProgressButton } from "./export-progress-button";
 import { ImportProgressButton } from "./import-progress-button";
 import { UnitIconView } from "./unit-icon";
+import { WeakAreaReview } from "./weak-area-review";
 import { IS_STATIC_MODE } from "@/lib/site";
 
 type StudyTrack = "all" | "foundations" | "data-analyst" | "product-analyst" | "pm-strategy";
@@ -256,6 +257,9 @@ export function HomeDashboard({ outline }: { outline: CourseOutline }) {
           </div>
         </div>
       </section>
+
+      {/* Weak-area review queue (renders only when items are queued) */}
+      <WeakAreaReview />
 
       {/* Path */}
       <section className="mt-16">

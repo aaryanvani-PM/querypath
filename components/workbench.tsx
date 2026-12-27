@@ -32,6 +32,7 @@ import { SchemaBrowser, type ApplySqlOptions } from "./schema-browser";
 import { SqlEditor } from "./sql-editor";
 import { SqlErrorCard } from "./sql-error-card";
 import { useQueryLab } from "./use-query-lab";
+import { recordWeakArea } from "@/lib/weak-areas";
 import { useSchema } from "./use-schema";
 import { useSqlDraft } from "./use-sql-draft";
 import { useSqlHistory } from "./use-sql-history";
@@ -287,6 +288,19 @@ export function Workbench({
         const saved = await completeStep(itemType, itemId, step.id);
         if (saved.error) setSaveError(saved.error);
         onPassed?.();
+      } else {
+        const href =
+          typeof window !== "undefined"
+            ? `${window.location.pathname}${window.location.search}`
+            : "/";
+        recordWeakArea({
+          itemType,
+          itemId,
+          stepId: step.id,
+          title: step.title,
+          href,
+          reason: "failed-check",
+        });
       }
     } catch (error) {
       setFailedSql(code);
