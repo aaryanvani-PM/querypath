@@ -14,6 +14,7 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "clara",
       name: "Clara Osei",
       role: "Bookshop owner",
+      avatar: "/stories/readwell-bookstore/portrait-clara.jpg",
       tone: { strong: "#8f3d28", soft: "#fbe9e4", ink: "#4a1c11" },
       look: {
         skin: "#6e422c",
@@ -28,6 +29,7 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "mateo",
       name: "Mateo Silva",
       role: "Inventory clerk",
+      avatar: "/stories/readwell-bookstore/portrait-mateo.jpg",
       tone: { strong: "#235c47", soft: "#e2f3ec", ink: "#103025" },
       look: {
         skin: "#cf936b",
@@ -42,6 +44,7 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "hanna",
       name: "Hanna Cho",
       role: "Regular & book-club host",
+      avatar: "/stories/readwell-bookstore/portrait-hanna.jpg",
       tone: { strong: "#36527a", soft: "#e6edf7", ink: "#192a42" },
       look: {
         skin: "#ecc39d",
@@ -65,6 +68,8 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "intro",
       title: "Opening the ledger",
       backdrop: "bookstore",
+      sceneImage: "/stories/readwell-bookstore/scene-intro.jpg",
+      sceneAlt: "Inside sunlit Readwell Books, Clara Osei points at a worn binder on the oak counter while Mateo Silva arrives holding a box of new books.",
       cast: ["clara", "mateo"],
       lines: [
         {
@@ -94,6 +99,8 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "t1",
       title: "Create the members table",
       backdrop: "bookstore",
+      sceneImage: "/stories/readwell-bookstore/scene-t1.jpg",
+      sceneAlt: "Clara Osei and Mateo Silva sketch the members table blueprint beside a laptop on the sunlit bookstore counter.",
       cast: ["clara", "mateo"],
       clarify: {
         prompt: "What happens if two readers try to register with the same email?",
@@ -141,6 +148,8 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "t2",
       title: "Register the first three members",
       backdrop: "bookstore",
+      sceneImage: "/stories/readwell-bookstore/scene-t2.jpg",
+      sceneAlt: "Mateo Silva records three founding member cards on a clipboard while Hanna Cho smiles beside a teapot and three mugs.",
       cast: ["mateo", "hanna"],
       cue: { table: "members", columns: ["member_id", "name", "email", "joined_on", "city", "active"] },
       clarify: {
@@ -188,6 +197,8 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "t3",
       title: "Add a new arrival and its first order",
       backdrop: "bookstore",
+      sceneImage: "/stories/readwell-bookstore/scene-t3.jpg",
+      sceneAlt: "Clara Osei holds up a brand-new teal hardcover book while Mateo Silva hands over a receipt spike by an open shipping box.",
       cast: ["clara", "mateo"],
       cue: { table: "books", columns: ["book_id", "title", "author_id", "genre", "price", "published_year"] },
       clarify: {
@@ -236,6 +247,8 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "t4",
       title: "Raise Technology prices by 10%",
       backdrop: "bookstore",
+      sceneImage: "/stories/readwell-bookstore/scene-t4.jpg",
+      sceneAlt: "Clara Osei points carefully at the Technology shelf tags holding blank cream price cards while Hanna Cho listens with a fiction novel.",
       cast: ["clara", "hanna"],
       cue: { table: "books", columns: ["title", "genre", "price"] },
       clarify: {
@@ -283,6 +296,8 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "t5",
       title: "Archive old orders",
       backdrop: "bookstore",
+      sceneImage: "/stories/readwell-bookstore/scene-t5.jpg",
+      sceneAlt: "Mateo Silva places tied January receipts into an archive box while Clara Osei checks the wooden desk calendar.",
       cast: ["mateo", "clara"],
       cue: { table: "orders", columns: ["order_id", "order_date", "quantity"] },
       clarify: {
@@ -330,6 +345,8 @@ export const readwellBookstoreStory: StoryWorld = {
       id: "outro",
       title: "Closing up with a clean catalog",
       backdrop: "bookstore",
+      sceneImage: "/stories/readwell-bookstore/scene-outro.jpg",
+      sceneAlt: "At golden hour inside Readwell Books, Clara Osei relaxes behind the counter while Hanna Cho raises a teacup in celebration.",
       cast: ["clara", "hanna"],
       lines: [
         {
