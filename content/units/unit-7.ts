@@ -613,6 +613,25 @@ Build per-variant rates in a CTE, then compare control and treatment. The starte
       "Correct. The overall gain in this sample is not spread evenly: on desktop, treatment converted less and earned less per user, while on mobile it converted 9 of 10. With only 10 users per device/variant cell, the segment results are noisy—promising on mobile, mixed on desktop, and worth testing further.",
       "Compare control and treatment inside each device row before accepting the overall average.",
     ),
+    readStep(
+      "r3",
+      "A/B rigor: guardrails, novelty, power & LTV",
+      `
+Calculating relative lift is the *start* of an experiment readout, not the finish line. Before telling a VP to ship, Senior Product Analysts and PMs check four things:
+
+### 1. Sample size & statistical significance
+A 9-of-10 mobile win looks exciting, yet with **n = 10 per cell** a single flip moves CVR by 10 percentage points. Always report sample size (\`users\`) and never ship on noisy, underpowered cells — run a power calculation *before* launching (baseline CVR, minimum detectable effect, α = 0.05, power = 80%).
+
+### 2. Guardrail metrics
+A treatment that boosts conversion by removing a confirmation step can silently **increase refunds, support tickets, or churn**. Pair your primary metric (CVR / ARPU) with at least one guardrail metric (refund rate, page latency, margin per order).
+
+### 3. Novelty effect & peaking
+Users often click a shiny new checkout layout out of curiosity during week 1, then revert by week 3. Run experiments across full **weekly cycles** (weekday + weekend traffic) and resist stopping early the first time a p-value dips below 0.05.
+
+### 4. LTV, payback & DAU/WAU/MAU context
+One-off revenue lifts can mislead subscription businesses. Track cumulative cohort **LTV** relative to **CAC** (payback period in months), and check **\`DAU / MAU\` stickiness** to separate genuine engagement gains from short-term mix shifts (Simpson's Paradox).
+`,
+    ),
   ],
 };
 

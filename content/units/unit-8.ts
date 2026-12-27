@@ -621,6 +621,44 @@ INSERT INTO user_logins (user_id, login_date) VALUES
           "User 3 leads with a 4-day streak (May 2–5), followed by user 1 with a 3-day streak (May 1–3; duplicate May 3 logins are deduplicated). User 2 has 3 total login days but only a 2-day max streak, so they drop out.",
       },
     ),
+    sqlStep(
+      "s8",
+      "Write a sargable index-friendly date query",
+      `
+Performance interviews test whether your \`WHERE\` clause can use a B-tree index on \`order_date\`. Wrapping the column in \`substr(order_date, 1, 7)\` forces a full table scan.
+
+Rewrite the query to use an **index-friendly (sargable) half-open range** for **May 2025 completed orders** (\`order_date >= '2025-05-01' AND order_date < '2025-06-01'\`), returning \`order_id\`, \`order_date\`, and \`channel\`, sorted by \`order_date ASC, order_id ASC\`.
+`,
+      {
+        setup: SHOP_SETUP,
+        starter:
+          "SELECT order_id, order_date, channel\nFROM orders\nWHERE substr(order_date, 1, 7) = '2025-04'\nORDER BY order_date ASC, order_id ASC;",
+        solution:
+          "SELECT order_id, order_date, channel\nFROM orders\nWHERE status = 'completed'\n  AND order_date >= '2025-05-01'\n  AND order_date < '2025-06-01'\nORDER BY order_date ASC, order_id ASC;",
+        compareColumns: true,
+        orderMatters: true,
+        hints: [
+          "Remove substr(order_date, 1, 7) and compare order_date directly with >= '2025-05-01' and < '2025-06-01'.",
+          "Remember to filter status = 'completed' so pending or cancelled May orders don't slip through.",
+        ],
+        explanation:
+          "Six completed orders fall in May 2025. Using a direct range (`>=` start AND `<` next month start) lets SQLite and PostgreSQL perform an index range seek instead of scanning every row — and avoids the `23:59:59` timestamp edge case of `BETWEEN`.",
+      },
+    ),
+    choiceStep(
+      "c2",
+      "Indexing & EXPLAIN QUERY PLAN check",
+      "A 50M-row `orders` table slows down on `WHERE status = 'completed' AND order_date >= '2025-05-01' ORDER BY order_date`. Which composite index and query habit gives the fastest seek?",
+      [
+        "`CREATE INDEX idx_orders_month ON orders(substr(order_date, 1, 7))` with `WHERE substr(order_date, 1, 7) = '2025-05'`",
+        "`CREATE INDEX idx_orders_status_date ON orders(status, order_date)` with a direct range filter `order_date >= '2025-05-01' AND order_date < '2025-06-01'`",
+        "`CREATE INDEX idx_orders_date_status ON orders(order_date, status)` with `WHERE LOWER(status) = 'completed'`",
+        "Add no index because `ORDER BY` always sorts in memory faster than a B-tree.",
+      ],
+      1,
+      "Correct! Put the equality filter (`status`) first and the range/sort column (`order_date`) second, and keep both columns unwrapped (sargable) so the planner can jump straight into the matching slice and read it in order.",
+      "Equality columns go before range columns in a composite B-tree index — and avoid wrapping indexed columns in functions.",
+    ),
   ],
 };
 
