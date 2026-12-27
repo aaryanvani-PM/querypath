@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronRight, FlaskConical, LoaderCircle, ScanSearch, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, FlaskConical, Info, LoaderCircle, ScanSearch, X } from "lucide-react";
 import type { QueryExperiment } from "@/lib/sql/experiments";
 import { formatStageBadge, type StageCount } from "@/lib/sql/inspect";
+import { analyzeQueryInsights, computeJoinFanOut } from "@/lib/sql/query-insights";
 import type { StageGroup, StageKey } from "@/lib/sql/query-plan";
 import { cn } from "@/lib/cn";
 import type { QueryLab } from "./use-query-lab";
@@ -56,6 +57,13 @@ export function QueryLens({
   const hasPipeline = stageGroups.length > 0;
   const activeExperiment =
     experiments.find((experiment) => experiment.id === activeExperimentId) ?? null;
+
+  const insights = analyzeQueryInsights(parsed);
+  const fromCount = countForStage(inspection?.stages, "from")?.count;
+  const joinCount = countForStage(inspection?.stages, "join")?.count;
+  const fanOut = computeJoinFanOut(fromCount, joinCount);
+  const hasInsightPills =
+    insights.ctes.length > 0 || insights.windows.length > 0 || Boolean(insights.setOperator);
 
   return (
     <section
@@ -129,6 +137,81 @@ export function QueryLens({
         <p className="mt-1.5 text-[11px] font-semibold text-cream-100/65">
           Write a SELECT statement to see its clause pipeline and row counts.
         </p>
+      ) : null}
+
+      {hasInsightPills ? (
+        <div
+          className="mt-2 flex flex-wrap items-center gap-1.5"
+          data-testid="query-insights-strip"
+        >
+          {insights.ctes.map((cte) => (
+            <span
+              key={cte.name}
+              className="inline-flex items-center gap-1 rounded-full border border-sky-300/35 bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-200"
+            >
+              {cte.recursive ? "RECURSIVE CTE" : "CTE"}: {cte.name}
+            </span>
+          ))}
+          {insights.windows.map((win, idx) => (
+            <span
+              key={`${win.fn}-${idx}`}
+              className="inline-flex items-center gap-1 rounded-full border border-purple-300/35 bg-purple-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-200"
+            >
+              WIN: {win.fn}
+              {win.hasPartitionBy ? " · PARTITION" : ""}
+              {win.hasOrderBy ? " · ORDER" : ""}
+              {win.hasFrame ? " · FRAME" : ""}
+            </span>
+          ))}
+          {insights.setOperator ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-teal-300/35 bg-teal-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-teal-200">
+              SET: {insights.setOperator}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {fanOut ? (
+        <div
+          className="mt-2 flex items-start gap-2 rounded-xl border border-gold-400/45 bg-gold-400/15 px-3 py-2 text-[11px] leading-relaxed text-gold-100"
+          data-testid="join-fanout-warning"
+        >
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-300" aria-hidden="true" />
+          <span>
+            <strong className="font-extrabold text-gold-200">
+              Join fan-out (×{fanOut.ratio.toFixed(1)}):
+            </strong>{" "}
+            rows grew from <strong>{fanOut.fromCount}</strong> →{" "}
+            <strong>{fanOut.joinCount}</strong> after JOIN. Double-check{" "}
+            <code className="font-mono">SUM()</code> / <code className="font-mono">COUNT(*)</code>{" "}
+            — use <code className="font-mono">COUNT(DISTINCT ...)</code> or pre-aggregate in a CTE.
+          </span>
+        </div>
+      ) : null}
+
+      {insights.warnings.length > 0 ? (
+        <div className="mt-2 space-y-1" data-testid="query-warnings">
+          {insights.warnings.map((warning) => (
+            <p
+              key={warning.id}
+              className={cn(
+                "flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed",
+                warning.severity === "amber"
+                  ? "border border-gold-400/35 bg-gold-400/10 text-gold-100"
+                  : "border border-white/10 bg-white/[0.04] text-cream-100/80",
+              )}
+            >
+              {warning.severity === "amber" ? (
+                <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-gold-300" aria-hidden="true" />
+              ) : (
+                <Info className="mt-0.5 h-3 w-3 shrink-0 text-lime-300/80" aria-hidden="true" />
+              )}
+              <span>
+                <strong className="font-bold">{warning.title}:</strong> {warning.detail}
+              </span>
+            </p>
+          ))}
+        </div>
       ) : null}
 
       {activeGroup ? (
